@@ -84,7 +84,7 @@ Detecting if a feature is supported:
 
 Utility Functions:
 
-- `CSS.parser.getUsedValuesForElement(HTMLElement)`
+- `CSS.parser.getSpecifiedStylesForElement(HTMLElement)`
 
 Constants:
 
@@ -164,7 +164,8 @@ if (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
             // CSS Properties to watch. When their computed value changes, the code re-executes.
             // The monitored computed values are available in the function, on the `properties` variable.
             // If authors need to have access to more Computed Values, they can expand the array below
-            // If authors need access to the Declared/Used Values they can use CSS.parser.getUsedValuesForElement(…)
+            // If authors need access to the Declared/Specified Values they can use 
+            // CSS.parser.getSpecifiedStylesForElement(…) in the callback
             properties: ['color-scheme'],
         }
     );
@@ -257,7 +258,7 @@ if (!CSS.parser.supportsDeclaration('position: fixed / visual')) {
             const { element, value } = parserMatch;
             const { position, arg } = value;
 
-            const styles = CSS.parser.getUsedValuesForElement(element);
+            const styles = CSS.parser.getSpecifiedStylesForElement(element);
             const visualViewport = determineVisualViewport();
 
             switch (arg) {
