@@ -96,6 +96,7 @@ By extending the CSS Parser that ships with the UA, authors don’t need to play
 - Better polyfills
 - Easier to write polyfills
 - Increased adoption rate of many new CSS features
+- Polyfills can now be WPT tested (e.g. tests that rely on gCS)
 
 ### API Shape
 
@@ -107,6 +108,7 @@ Registering a new feature:
 - CSS Functions: `CSS.parser.registerFunction(…)`
 - CSS Syntaxes: `CSS.parser.registerSyntax(…)`
 - CSS Declarations: `CSS.parser.registerProperty(…)`
+- @TODO: At-Rules? (`@container`, `@keyframes` with range info, …)
 
 Detecting if a feature is supported:
 
