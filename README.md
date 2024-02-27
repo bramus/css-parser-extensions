@@ -2,6 +2,33 @@
 
 Author(s): [Bramus](https://www.bram.us)
 
+## Table of Contents
+
+- [Status of this document](#status-of-this-document)
+- [Introduction](#introduction)
+- [Problem Statement](#problem-statement)
+    - [1. Gathering all styles](#1-gathering-all-styles)
+    - [2. Parsing the styles](#2-parsing-the-styles)
+    - [3. Applying the styles](#3-applying-the-styles)
+- [Proposed solution](#proposed-solution)
+    - [Benefits](#benefits)
+    - [API Shape](#api-shape)
+- [Practical](#practical)
+    - [Registering CSS Selectors](#registering-css-selectors)
+          - [Example: `headings`](#example-headings)
+          - [Example: `:blank`](#example-blank)
+    - [Registering CSS Functions](#registering-css-functions)
+          - [Example: `light-dark()`](#example-light-dark)
+          - [Example: `at-rule()`](#example-at-rule)
+          - [Example: `random()`](#example-random)
+    - [Registering a Syntax](#registering-a-syntax)
+          - [Using the CSS Syntax syntax](#using-the-css-syntax-syntax)
+          - [Using a function](#using-a-function)
+    - [Registering CSS Declarations and Syntaxes](#registering-css-declarations-and-syntaxes)
+          - [Example: `position: fixed / visual`](#example-position-fixed--visual)
+          - [Example: Scroll-Driven Animations](#example-scroll-driven-animations)
+- [Potential dangers](#potential-dangers)
+
 ## Status of this document
 
 This document is intended as a starting point for engaging the community and standards bodies in developing collaborative solutions fit for standardization. As the solutions to problems described in this document progress along the standards-track, we will retain this document as an archive and use this section to keep the community up-to-date with the most current standards venue and content location of future work and discussions.
@@ -62,7 +89,13 @@ After registering one of these features, the parser won’t discard the tokens a
 
 By extending the CSS Parser that ships with the UA, authors don’t need to play catching-up as new CSS features are supported by the UA.
 
-@TODO: Explain that this doesn’t do custom function or custum selectors or custom properties registrations.
+@TODO: Explain that this doesn’t do custom function or custom selectors or custom properties registrations.
+
+### Benefits
+
+- Better polyfills
+- Easier to write polyfills
+- Increased adoption rate of many new CSS features
 
 ### API Shape
 
@@ -111,12 +144,6 @@ interface CSSParserMatch {
     attribute array data; // Data to pass between various callbacks …
 }
 ```
-
-## Benefits
-
-- Better polyfills
-- Easier to write polyfills
-- Increased adoption rate of many new CSS features
 
 ## Practical
 
