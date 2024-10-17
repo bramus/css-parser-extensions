@@ -26,7 +26,8 @@ Author(s): [Bramus](https://www.bram.us)
     - [Registering a Syntax](#registering-a-syntax)
         - [Using the CSS Syntax syntax](#using-the-css-syntax-syntax)
         - [Using a function](#using-a-function)
-    - [Registering CSS Declarations and Syntaxes](#registering-css-declarations-and-syntaxes)
+    - [Registering CSS Properties](#registering-css-properties)
+        - [Example: `size` property](#example-size-property)
         - [Example: `position: fixed / visual`](#example-position-fixed--visual)
         - [Example: Scroll-Driven Animations](#example-scroll-driven-animations)
 - [Potential dangers](#potential-dangers)
@@ -101,7 +102,7 @@ By extending the CSS Parser that ships with the UA, authors don’t need to play
 
 ### Benefits
 
-- Better polyfills
+- Better polyfills (smaller, more robust)
 - Easier to write polyfills
 - Increased adoption rate of many new CSS features
 - Polyfills can now be WPT tested (e.g. tests that rely on gCS)
@@ -164,6 +165,8 @@ interface CSSParserMatch {
 @TODO
 
 #### Example: `:blank`
+
+@TODO: Remove the `CSS.parser.supportsSelector` check from the snippet _(and explain why)_
 
 ```js
 if (!CSS.parser.supportsSelector(':blank')) {
@@ -269,7 +272,11 @@ CSS.parser.registerSyntax('foo-bar', function(str) {
 });
 ```
 
-### Registering CSS Declarations and Syntaxes
+### Registering CSS Properties
+
+#### Example: `size` property
+
+@TODO
 
 #### Example: `position: fixed / visual`
 
@@ -426,5 +433,4 @@ if (!CSS.parser.supportsDeclaration('scroll-timeline: --foo')) {
 
 ## Potential dangers
 
-- Future naming conflicts
 - Timing of the registration
