@@ -47,9 +47,13 @@ Thanks to CSS Parser Extensions, authors will be able to register new features t
 
 Because the CSS Parser throws away tokens it can’t successfully parse, authors need to gather and re-process the stylesheets themselves to get the tokens for the feature that they want to polyfill.
 
+While this looks as simple as performing these 3 steps, it’s more complicated than it looks.
+
 1. Gathering all styles
 2. Parsing the styles
 3. Applying the styles
+
+Note: Go watch the talk [The Dark Side of Polyfilling CSS](https://philipwalton.com/articles/the-dark-side-of-polyfilling-css/) by [Philip Walton](https://philipwalton.com/) for more details.
 
 ### 1 Gathering all styles
 
