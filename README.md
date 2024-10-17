@@ -1,5 +1,7 @@
 # CSS Parser Extensions
 
+_More easily author CSS polyfills._
+
 Author(s): [Bramus](https://www.bram.us)
 
 ## Table of Contents
@@ -31,9 +33,11 @@ Author(s): [Bramus](https://www.bram.us)
 
 ## Status of this document
 
+**⚠️ THIS IS IDEA IS STILL VERY ROUGH. AS A RESULT, THIS DOCUMENT IS STILL VERY MUCH WORK IN PROGRESS**
+
 This document is intended as a starting point for engaging the community and standards bodies in developing collaborative solutions fit for standardization. As the solutions to problems described in this document progress along the standards-track, we will retain this document as an archive and use this section to keep the community up-to-date with the most current standards venue and content location of future work and discussions.
 
-- This document status: Active
+- This document status: Inception, Active
 - Expected venue: [CSSWG](https://drafts.csswg.org/)
 - Current version: this document
 
