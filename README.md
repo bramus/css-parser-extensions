@@ -7,9 +7,9 @@ Author(s): [Bramus](https://www.bram.us)
 - [Status of this document](#status-of-this-document)
 - [Introduction](#introduction)
 - [Problem Statement](#problem-statement)
-    - [1. Gathering all styles](#1-gathering-all-styles)
-    - [2. Parsing the styles](#2-parsing-the-styles)
-    - [3. Applying the styles](#3-applying-the-styles)
+    - [1 Gathering all styles](#1-gathering-all-styles)
+    - [2 Parsing the styles](#2-parsing-the-styles)
+    - [3 Applying the styles](#3-applying-the-styles)
 - [Proposed solution](#proposed-solution)
     - [Benefits](#benefits)
     - [API Shape](#api-shape)
@@ -51,7 +51,7 @@ Because the CSS Parser throws away tokens it can’t successfully parse, authors
 2. Parsing the styles
 3. Applying the styles
 
-### 1. Gathering all styles
+### 1 Gathering all styles
 
 Collecting all styles in itself already is challenging, as authors need to gather these from a various sources:
 
@@ -62,7 +62,7 @@ Collecting all styles in itself already is challenging, as authors need to gathe
 
 Even after collecting all of these it’s not done, as authors now also need to keep an eye out for mutations in any of those sources.
 
-### 2. Parsing the styles
+### 2 Parsing the styles
 
 With all style sheets in hands, authors can then parse the contents of the style sheets. This sounds like a no-brainer but it already comes with challenges as in many cases they can’t access the style sheet’s contents – external style sheets vs CORS.
 
@@ -70,7 +70,7 @@ When they do have access to the style sheet’s contents, authors need to manual
 
 The custom CSS parser let loose on the source code must also work with the entire CSS Syntax. For example, when a UA ships a feature like CSS nesting, the polyfill’s CSS parser also needs to support it.
 
-### 3. Applying the styles
+### 3 Applying the styles
 
 With the styles parsed authors must then figure out which elements to apply things to. For declarations for example, this basically means that they need to write their own cascade. They also need to implement CSS features such as Media Queries and take those into account.
 
