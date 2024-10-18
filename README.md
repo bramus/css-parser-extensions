@@ -170,6 +170,24 @@ interface CSSParserMatch {
 
 #### Example: `size` property
 
+```js
+// Register the `size` property registration, using whatever the width property supports.
+CSS.parser.registerProperty('size', {
+    extends: 'width',
+});
+
+const matchedElemements = CSS.parser.matchProperty('size')
+    .computeTo(parserMatch => {
+        const { element, value } = parserMatch;
+
+        // The computed value is the declared one
+        return {
+            'width': value.toString(),
+            'height': value.toString()
+        };
+    })
+```
+
 ### Registering CSS Selectors
 
 #### Example: `headings`
