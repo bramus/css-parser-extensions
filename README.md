@@ -1,6 +1,6 @@
 # CSS Parser Extensions
 
-_More easily author CSS polyfills._
+_Write robust CSS polyfills._
 
 Author(s): [Bramus](https://www.bram.us)
 
