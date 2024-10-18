@@ -100,7 +100,7 @@ After registering one of these features, the parser won’t discard the tokens a
 
 By extending the CSS Parser that ships with the UA, authors don’t need to play catching-up as new CSS features are supported by the UA.
 
-@TODO: Explain that this doesn’t do custom function or custom selectors or custom properties registrations.
+@TODO: Explain that this doesn’t do custom function or custom selectors or custom properties registrations, which are already handled by the platform.
 
 ### Benefits
 
@@ -127,6 +127,8 @@ Detecting if a feature is supported:
 - CSS Functions: `CSS.parser.supportsFunction(…)`
 - CSS Syntaxes: `CSS.parser.supportsSyntax(…)`
 - CSS Declarations: `CSS.parser.supportsProperty(…)`
+
+_Note: These methods should typically not be used as you most likely want registrations made with CSS Parser Extensions to override UA-defined things for compatibility reasons. That way, UAs can ship new features without breaking websites that use the polyfill._
 
 Utility Functions:
 
@@ -176,47 +178,46 @@ interface CSSParserMatch {
 
 #### Example: `:blank`
 
-@TODO: Remove the `CSS.parser.supportsSelector` check from the snippet _(and explain why)_
-
 ```js
-if (!CSS.parser.supportsSelector(':blank')) {
-    CSS.parser.registerSelector(':blank', (element) => {
-        if (!(element instanceof HTMLTextAreaElement) || !(element instanceof HTMLInputElement)) {
-            return false;
-        }
+CSS.parser.registerSelector(':blank', (element) => {
+    if (!(element instanceof HTMLTextAreaElement) || !(element instanceof HTMLInputElement)) {
+        return false;
+    }
 
-        if (element instanceof HTMLInputElement) {
-            if (element.type == 'checkbox' || element.type == 'radio') {
-                return !element.checked;
-            }
+    if (element instanceof HTMLInputElement) {
+        if (element.type == 'checkbox' || element.type == 'radio') {
+            return !element.checked;
         }
-        
-        return !element.value;
-    }, {
-        idl_attributes: ['checked', 'value'], // IDL Attributes to watch
-    });
-}
+    }
+    
+    return !element.value;
+}, {
+    idl_attributes: ['checked', 'value'], // IDL Attributes to watch
+});
 ```
 
 ### Registering CSS Functions
 
 #### Example: `light-dark()`
 
-```jsif (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
+```js
+if (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
     CSS.parser.registerFunction(
         'light-dark(light:<color>, dark:<color>):<color>',
         ({ element, properties }, args) => {
             const colorScheme = properties['color-scheme'];
             if (colorScheme == 'light') return args.light;
             return args.dark;
-        }, {            // CSS Properties to watch. When their computed value changes, the code re-executes.
+        }, {
+            // CSS Properties to watch. When their computed value changes, the code re-executes.
             // The monitored computed values are available in the function, on the `properties` variable.
             // If authors need to have access to more Computed Values, they can expand the array below
             // If authors need access to the Declared/Specified Values they can use 
             // CSS.parser.getSpecifiedStylesForElement(…) in the callback
             properties: ['color-scheme'],
         }
-    );}
+    );
+}
 ```
 
 #### Example: `at-rule()`
@@ -226,24 +227,22 @@ if (!CSS.parser.supportsSelector(':blank')) {
 #### Example: `random()`
 
 ```js
-if (!CSS.parser.supportsFunction('random(<number>, <number>)')) {
-    const registeredRandomValues = new WeakMap(); // Used to persist a generated random value per element
-    CSS.parser
-        .registerFunction('random(min:<number> = 0, max:<number> = 1):<number>', ({ element, properties }, { min, max }) => {
-            // @NOTE: default values could simply be caught via JS here …
-            if (!registeredRandomValues.has(element)) {
-                registeredRandomValues.set(
-                    element,
-                    Math.floor(min + Math.random() * max)
-                );
-            }
-            return registeredRandomValues.get(element);
-        });
-        // @TODO: Also need onMatch/onUnmatch here?
+const registeredRandomValues = new WeakMap(); // Used to persist a generated random value per element
+CSS.parser
+    .registerFunction('random(min:<number> = 0, max:<number> = 1):<number>', ({ element, properties }, { min, max }) => {
+        // @NOTE: default values could simply be caught via JS here …
+        if (!registeredRandomValues.has(element)) {
+            registeredRandomValues.set(
+                element,
+                Math.floor(min + Math.random() * max)
+            );
+        }
+        return registeredRandomValues.get(element);
+    });
+    // @TODO: Also need onMatch/onUnmatch here?
 
-    // @TODO: what about persisting the value per element (so that it doesn’t change on a resize),
-    // but allowing it to change when a MQ matches? Add this here?
-}
+// @TODO: what about persisting the value per element (so that it doesn’t change on a resize),
+// but allowing it to change when a MQ matches? Add this here?
 ```
 
 ### Registering a Syntax
@@ -253,14 +252,15 @@ if (!CSS.parser.supportsFunction('random(<number>, <number>)')) {
 ```js
 CSS.parser.registerProperty('position', {
     extends: 'position', // Take the existing `position` property as the base
-    syntax: 'position:<position> [/ arg:<position-arg>]',
+    syntax: '<position> [/ arg:<position-arg>]',
 });
 ```
 
 ```js
 CSS.parser.registerProperty('scroll-timeline-name', {
     syntax: '[ none | <dashed-ident> ]#',
-    initialValue: 'none',    inherits: false,
+    initialValue: 'none',
+    inherits: false,
     animatable: CSS.parser.ANIMATABLE_DISCRETE,
 });
 ```
@@ -282,60 +282,58 @@ CSS.parser.registerSyntax('foo-bar', function(str) {
 
 #### Example: `position: fixed / visual`
 
+This implements `position: fixed / visual`, as discussed in [w3c/csswg-drafts#7475](https://github.com/w3c/csswg-drafts/issues/7475#issuecomment-1182982687)
+
 ```js
-// https://github.com/w3c/csswg-drafts/issues/7475#issuecomment-1182982687
-if (!CSS.parser.supportsDeclaration('position: fixed / visual')) {
-    
-    // If these already exist, then these get overridden
-    CSS.parser.registerSyntax('<position>', 'static | relative | absolute | sticky | fixed');
-    CSS.parser.registerSyntax('<position-arg>', 'layout | visual | visual-unzoomed');
+// Register syntaxes used by the polyfill.
+CSS.parser.registerSyntax('<position>', 'static | relative | absolute | sticky | fixed');
+CSS.parser.registerSyntax('<position-arg>', 'layout | visual | visual-unzoomed');
 
-    // Extend the `position` property but leave the rest untouched
-    CSS.parser.registerProperty('position', {
-        extends: 'position',
-        syntax: 'position:<position> [/ arg:<position-arg>]',
-    });
+// Extend the existing `position` property registration, only overriding certain parts.
+// The non-overriden parts remain untouched
+CSS.parser.registerProperty('position', {
+    extends: 'position',
+    syntax: '<position> [/ arg:<position-arg>]',
+});
 
-    const cssPositionFixed = CSS.parser
-        .matchProperty('position')
-        .with('position', 'fixed')
-        .with('arg') // Any arg value
-        .computeTo(parserMatch => {
-            const { element, value } = parserMatch;
-            const { position, arg } = value;
+const cssPositionFixed = CSS.parser
+    .matchProperty('position')
+    .with('position', 'fixed')
+    .with('arg') // Any arg value
+    .computeTo(parserMatch => {
+        const { element, value } = parserMatch;
+        const { position, arg } = value;
 
-            const styles = CSS.parser.getSpecifiedStylesForElement(element);
-            const visualViewport = determineVisualViewport();
+        const styles = CSS.parser.getSpecifiedStylesForElement(element);
+        const visualViewport = determineVisualViewport();
 
-            switch (arg) {
-                case 'layout':
-                    return {
-                        position: 'fixed',
-                    };
+        switch (arg) {
+            case 'layout':
+                return {
+                    position: 'fixed',
+                };
 
-                case 'visual':                    
-                    return {
-                        position: 'fixed',
-                        bottom: () => {
-                            if (styles.bottom.toString() != 'auto') {
-                                return styles.bottom.add(CSS.px(visualViewport.height));
-                            }
+            case 'visual':                    
+                return {
+                    position: 'fixed',
+                    bottom: () => {
+                        if (styles.bottom.toString() != 'auto') {
+                            return styles.bottom.add(CSS.px(visualViewport.height));
                         }
-                    };
+                    }
+                };
 
-                case 'visual-unzoomed':
-                    return {
-                        position: 'fixed',
-                        // @TODO: change all other properties
-                    };
-            }
-        });
-    
-    window.visualViewport.addEventListener('resize', () => {
-        cssPositionFixed.triggerMatch();
+            case 'visual-unzoomed':
+                return {
+                    position: 'fixed',
+                    // @TODO: change all other properties
+                };
+        }
     });
 
-}
+window.visualViewport.addEventListener('resize', () => {
+    cssPositionFixed.triggerMatch();
+});
 ```
 
 #### Example: Scroll-Driven Animations
@@ -357,7 +355,8 @@ if (!CSS.parser.supportsDeclaration('scroll-timeline: --foo')) {
     });
     CSS.parser.registerProperty('scroll-timeline', {
         syntax: '[ name:<scroll-timeline-name> axis:<scroll-timeline-axis>? ]#',
-        // initialValue would be automatically determined from the longhands        inherits: false,
+        // initialValue would be automatically determined from the longhands
+        inherits: false,
         animatable: CSS.parser.ANIMATABLE_DISCRETE,
     });
     
