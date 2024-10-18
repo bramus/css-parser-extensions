@@ -15,8 +15,11 @@ Author(s): [Bramus](https://www.bram.us)
 - [Proposed solution](#proposed-solution)
     - [Benefits](#benefits)
     - [API Shape](#api-shape)
+    - [Timing](#timing)
 - [Practical](#practical)
-    - [Registering CSS Selectors](#registering-css-selectors)
+    - [Registering CSS properties](#registering-css-properties)
+        - [Example: `size` property](#example-size-property)
+    - [Registering CSS selectors](#registering-css-selectors)
         - [Example: `headings`](#example-headings)
         - [Example: `:blank`](#example-blank)
     - [Registering CSS Functions](#registering-css-functions)
@@ -26,8 +29,7 @@ Author(s): [Bramus](https://www.bram.us)
     - [Registering a Syntax](#registering-a-syntax)
         - [Using the CSS Syntax syntax](#using-the-css-syntax-syntax)
         - [Using a function](#using-a-function)
-    - [Registering CSS Properties](#registering-css-properties)
-        - [Example: `size` property](#example-size-property)
+    - [More extensive examples](#more-extensive-examples)
         - [Example: `position: fixed / visual`](#example-position-fixed--visual)
         - [Example: Scroll-Driven Animations](#example-scroll-driven-animations)
 - [Potential dangers](#potential-dangers)
@@ -140,7 +142,6 @@ Constants:
 - `CSS.parser.registrations.functions.has('animation-range');`
 - …
 
-
 @TODO: Give this a place:
 
 ```js
@@ -156,7 +157,16 @@ interface CSSParserMatch {
 }
 ```
 
+### Timing
+
+@TODO: Timing of the registration
+@TODO: Timing of the execution: parsed value time (?)
+
 ## Practical
+
+### Registering CSS properties
+
+#### Example: `size` property
 
 ### Registering CSS Selectors
 
@@ -192,24 +202,21 @@ if (!CSS.parser.supportsSelector(':blank')) {
 
 #### Example: `light-dark()`
 
-```js
-if (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
+```jsif (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
     CSS.parser.registerFunction(
         'light-dark(light:<color>, dark:<color>):<color>',
         ({ element, properties }, args) => {
             const colorScheme = properties['color-scheme'];
             if (colorScheme == 'light') return args.light;
             return args.dark;
-        }, {
-            // CSS Properties to watch. When their computed value changes, the code re-executes.
+        }, {            // CSS Properties to watch. When their computed value changes, the code re-executes.
             // The monitored computed values are available in the function, on the `properties` variable.
             // If authors need to have access to more Computed Values, they can expand the array below
             // If authors need access to the Declared/Specified Values they can use 
             // CSS.parser.getSpecifiedStylesForElement(…) in the callback
             properties: ['color-scheme'],
         }
-    );
-}
+    );}
 ```
 
 #### Example: `at-rule()`
@@ -253,8 +260,7 @@ CSS.parser.registerProperty('position', {
 ```js
 CSS.parser.registerProperty('scroll-timeline-name', {
     syntax: '[ none | <dashed-ident> ]#',
-    initialValue: 'none',
-    inherits: false,
+    initialValue: 'none',    inherits: false,
     animatable: CSS.parser.ANIMATABLE_DISCRETE,
 });
 ```
@@ -272,11 +278,7 @@ CSS.parser.registerSyntax('foo-bar', function(str) {
 });
 ```
 
-### Registering CSS Properties
-
-#### Example: `size` property
-
-@TODO
+### More extensive examples
 
 #### Example: `position: fixed / visual`
 
@@ -355,8 +357,7 @@ if (!CSS.parser.supportsDeclaration('scroll-timeline: --foo')) {
     });
     CSS.parser.registerProperty('scroll-timeline', {
         syntax: '[ name:<scroll-timeline-name> axis:<scroll-timeline-axis>? ]#',
-        // initialValue would be automatically determined from the longhands
-        inherits: false,
+        // initialValue would be automatically determined from the longhands        inherits: false,
         animatable: CSS.parser.ANIMATABLE_DISCRETE,
     });
     
@@ -430,7 +431,3 @@ if (!CSS.parser.supportsDeclaration('scroll-timeline: --foo')) {
 
 }
 ```
-
-## Potential dangers
-
-- Timing of the registration
