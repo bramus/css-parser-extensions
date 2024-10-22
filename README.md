@@ -171,21 +171,34 @@ interface CSSParserMatch {
 #### Example: `size` property
 
 ```js
-// Register the `size` property registration, using whatever the width property supports.
+// Register the `size` property registration, using whatever the `width` property supports.
 CSS.parser.registerProperty('size', {
     extends: 'width',
 });
 
-const matchedElemements = CSS.parser.matchProperty('size')
-    .computeTo(parserMatch => {
+const matchedElemements = CSS.parser
+    .matchProperty('size')
+    .onMatch(parserMatch => {
         const { element, value } = parserMatch;
 
-        // The computed value is the declared one
+        // The size property is a shorthand for setting the width and height directly
         return {
             'width': value.toString(),
             'height': value.toString()
         };
     })
+    .computeTo(parserMatch => {
+        const { element, value } = parserMatch;
+        const styles = getComputedStyle(element);
+
+        if (isAbsoluteLength(value)) return value;
+        if (isViewportRelativeLengths(value)) return resolveViewportLength(value);
+
+        if (isFontRelativeLengths(value)) return resolveFontRelativeLength(value, styles);
+        if (isPercentage(value)) return resolvePercentage(value, styles.getPropertyValue('width'));
+
+        throw new Error('Cannot resolve length'); // IACVT
+    });
 ```
 
 ### Registering CSS Selectors
