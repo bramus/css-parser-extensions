@@ -1,6 +1,6 @@
 # CSS Parser Extensions
 
-_Write robust CSS polyfills._
+_Write robust, smaller, and more efficient CSS polyfills._
 
 Author(s): [Bramus](https://www.bram.us)
 
@@ -46,9 +46,11 @@ This document is intended as a starting point for engaging the community and sta
 
 ## Introduction
 
-When authors want to polyfill a certain CSS feature such as a selector, property, value syntax, etc. they are faced with a lot of challenges and pitfalls.
+A common type of feedback heard from authors on new CSS features is that they they won’t use it because said feature does not have cross-browser support. This feedback is also heard for features that can be used as a Progressive Enhancement. Within their organization there are often still expectations that [websites need to look exactly the same in every browser](https://web.archive.org/web/20230326062701/https://dowebsitesneedtolookexactlythesameineverybrowser.com/). As a result, the adoption of new CSS features – PE-capable or not – is blocked until it is [Baseline Widely Available](https://web.dev/baseline).
 
-Thanks to CSS Parser Extensions, authors will be able to register new features that are unsupported by the UA yet. This allows them to more easily write polyfills.
+To aid in the adoption of new CSS features, polyfills can be created. The [polyfill for container queries](https://github.com/GoogleChromeLabs/container-query-polyfill) for example has proven its worth. However, this polyfill – like any other CSS polfyill – is not perfect and comes with limitations because [polyfilling CSS features comes with a lot of challenges and pitfalls](https://philipwalton.com/articles/the-dark-side-of-polyfilling-css/).
+
+CSS Parser Extensions aims to remove these limitations by allowing authors to extend the CSS Parser with new syntaxes, properties, and rules for it to support. By tapping directly into the CSS parser, CSS polyfills become easier to author, have a reduced size & performance footprint, and become more robust.
 
 ## Problem Statement
 
@@ -243,6 +245,8 @@ CSS.parser
 ```
 
 ### Registering a Syntax
+
+@TODO: random keyword
 
 #### Using the CSS Syntax syntax
 
