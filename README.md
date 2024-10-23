@@ -24,6 +24,8 @@ Author(s): [Bramus](https://www.bram.us)
         - [Example: `light-dark()`](#example-light-dark)
         - [Example: `at-rule()`](#example-at-rule)
         - [Example: `random()`](#example-random)
+    - [Registering a Keyword](#registering-a-keyword)
+        - [Example: the `random` keyword](#example-the-random-keyword)
     - [Registering a Syntax](#registering-a-syntax)
         - [Using the CSS Syntax syntax](#using-the-css-syntax-syntax)
         - [Using a function](#using-a-function)
@@ -97,6 +99,7 @@ To allow authors to more easily write polyfills, this explainer proposes a JavaS
 - CSS Functions
 - CSS Syntaxes
 - CSS Properties
+- CSS Keywords
 
 After registering one of these features, the parser won’t discard the tokens associated with it and authors can use the feature as if the parser never discarded it. For example, when registering an unsupported CSS Property + Syntax, the parser will keep the declaration and the property will show up in `window.getComputedStyle()`.
 
@@ -121,6 +124,7 @@ Registering a new feature:
 - CSS Functions: `CSS.parser.registerFunction(…)`
 - CSS Syntaxes: `CSS.parser.registerSyntax(…)`
 - CSS Declarations: `CSS.parser.registerProperty(…)`
+- CSS Keywords: `CSS.parser.registerKeyword(…)`
 - @TODO: At-Rules? (`@container`, `@keyframes` with range info, …)
 
 Detecting if a feature is supported:
@@ -129,6 +133,7 @@ Detecting if a feature is supported:
 - CSS Functions: `CSS.parser.supportsFunction(…)`
 - CSS Syntaxes: `CSS.parser.supportsSyntax(…)`
 - CSS Declarations: `CSS.parser.supportsProperty(…)`
+- CSS Keywords: `CSS.parser.supportsKeyword(…)`
 
 _Note: These methods should typically not be used as you most likely want registrations made with CSS Parser Extensions to override UA-defined things for compatibility reasons. That way, UAs can ship new features without breaking websites that use the polyfill._
 
@@ -229,24 +234,54 @@ if (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
 const registeredRandomValues = new WeakMap(); // Used to persist a generated random value per element
 CSS.parser
     .registerFunction('random(min:<number> = 0, max:<number> = 1):<number>', ({ element, properties }, { min, max }) => {
-        // @NOTE: default values could simply be caught via JS here …
+        return Math.floor(min + Math.random() * max);
+    })
+    .onMatch(parserMatch => {
+        const { element, registeredFunction } = parserMatch;
+
         if (!registeredRandomValues.has(element)) {
             registeredRandomValues.set(
                 element,
-                Math.floor(min + Math.random() * max)
+                registeredFunction()
             );
         }
+    })
+    .computeTo(parserMatch => {
+        const { element } = parserMatch;
         return registeredRandomValues.get(element);
     });
-    // @TODO: Also need onMatch/onUnmatch here?
 
-// @TODO: what about persisting the value per element (so that it doesn’t change on a resize),
-// but allowing it to change when a MQ matches? Add this here?
+// @TODO: What about allowing the value to change when a MQ matches?
+```
+
+### Registering a Keyword
+
+### Example: the `random` keyword
+
+```js
+const randomValuesStore = new WeakMap();
+
+CSS.parser
+    .registerKeyword('random')
+    .onMatch(parserMatch => {
+        const { element } = parserMatch;
+
+        if (!randomValuesStore.has(element)) {
+            randomValuesStore.set(
+                element,
+                Math.random()
+            );
+        }
+    })
+    .computeTo(parserMatch => {
+        const { element } = parserMatch;
+        return randomValuesStore.get(element);
+    });
+
+// @TODO: What about allowing the value to change when a MQ matches?
 ```
 
 ### Registering a Syntax
-
-@TODO: random keyword
 
 #### Using the CSS Syntax syntax
 
@@ -272,6 +307,8 @@ CSS.parser.registerSyntax('<foo-bar>', function(str) {
 ### Base examples
 
 ```js
+CSS.parser.registerSyntax('<position-arg>', 'layout | visual | visual-unzoomed');
+
 CSS.parser.registerProperty('position', {
     extends: 'position', // Take the existing `position` property as the base
     syntax: '<position> [/ arg:<position-arg>]',
