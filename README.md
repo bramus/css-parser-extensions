@@ -17,8 +17,6 @@ Author(s): [Bramus](https://www.bram.us)
     - [API Shape](#api-shape)
     - [Timing](#timing)
 - [Practical](#practical)
-    - [Registering CSS properties](#registering-css-properties)
-        - [Example: `size` property](#example-size-property)
     - [Registering CSS selectors](#registering-css-selectors)
         - [Example: `headings`](#example-headings)
         - [Example: `:blank`](#example-blank)
@@ -29,10 +27,12 @@ Author(s): [Bramus](https://www.bram.us)
     - [Registering a Syntax](#registering-a-syntax)
         - [Using the CSS Syntax syntax](#using-the-css-syntax-syntax)
         - [Using a function](#using-a-function)
-    - [More extensive examples](#more-extensive-examples)
+    - [Registering CSS properties](#registering-css-properties)
+      - [Base examples](#base-examples)
+    - [Computing registered CSS properties](#computing-registered-css-properties)
+        - [Example: `size` property](#example-size-property)
         - [Example: `position: fixed / visual`](#example-position-fixed--visual)
         - [Example: Scroll-Driven Animations](#example-scroll-driven-animations)
-- [Potential dangers](#potential-dangers)
 
 ## Status of this document
 
@@ -132,7 +132,8 @@ _Note: These methods should typically not be used as you most likely want regist
 
 Utility Functions:
 
-- `CSS.parser.getSpecifiedStylesForElement(HTMLElement)`
+- `window.getSpecifiedStyle(HTMLElement element, optional CSSOMString? pseudoElt)` _(Also see [w3c/csswg-drafts#10002](https://github.com/w3c/csswg-drafts/issues/10002))_
+- `CSS.parser.resolveLength(CSSUnitValue value, optional HTMLElement? element)`
 
 Constants:
 
@@ -165,41 +166,6 @@ interface CSSParserMatch {
 @TODO: Timing of the execution: parsed value time (?)
 
 ## Practical
-
-### Registering CSS properties
-
-#### Example: `size` property
-
-```js
-// Register the `size` property registration, using whatever the `width` property supports.
-CSS.parser.registerProperty('size', {
-    extends: 'width',
-});
-
-const matchedElemements = CSS.parser
-    .matchProperty('size')
-    .onMatch(parserMatch => {
-        const { element, value } = parserMatch;
-
-        // The size property is a shorthand for setting the width and height directly
-        return {
-            'width': value.toString(),
-            'height': value.toString()
-        };
-    })
-    .computeTo(parserMatch => {
-        const { element, value } = parserMatch;
-        const styles = getComputedStyle(element);
-
-        if (isAbsoluteLength(value)) return value;
-        if (isViewportRelativeLengths(value)) return resolveViewportLength(value);
-
-        if (isFontRelativeLengths(value)) return resolveFontRelativeLength(value, styles);
-        if (isPercentage(value)) return resolvePercentage(value, styles.getPropertyValue('width'));
-
-        throw new Error('Cannot resolve length'); // IACVT
-    });
-```
 
 ### Registering CSS Selectors
 
@@ -244,7 +210,7 @@ if (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
             // The monitored computed values are available in the function, on the `properties` variable.
             // If authors need to have access to more Computed Values, they can expand the array below
             // If authors need access to the Declared/Specified Values they can use 
-            // CSS.parser.getSpecifiedStylesForElement(…) in the callback
+            // window.getSpecifiedStyle(…) in the callback
             properties: ['color-scheme'],
         }
     );
@@ -281,25 +247,13 @@ CSS.parser
 #### Using the CSS Syntax syntax
 
 ```js
-CSS.parser.registerProperty('position', {
-    extends: 'position', // Take the existing `position` property as the base
-    syntax: '<position> [/ arg:<position-arg>]',
-});
-```
-
-```js
-CSS.parser.registerProperty('scroll-timeline-name', {
-    syntax: '[ none | <dashed-ident> ]#',
-    initialValue: 'none',
-    inherits: false,
-    animatable: CSS.parser.ANIMATABLE_DISCRETE,
-});
+CSS.parser.registerSyntax('<scroll-timeline-name>', '[ none | <dashed-ident> ]#');
 ```
 
 #### Using a function
 
 ```js
-CSS.parser.registerSyntax('foo-bar', function(str) {
+CSS.parser.registerSyntax('<foo-bar>', function(str) {
     const { value1, value2 } = parseFooBarThing(str);
 
     return {
@@ -309,7 +263,63 @@ CSS.parser.registerSyntax('foo-bar', function(str) {
 });
 ```
 
-### More extensive examples
+### Registering CSS properties
+
+### Base examples
+
+```js
+CSS.parser.registerProperty('position', {
+    extends: 'position', // Take the existing `position` property as the base
+    syntax: '<position> [/ arg:<position-arg>]',
+});
+```
+
+```js
+CSS.parser.registerProperty('scroll-timeline-name', {
+    syntax: '<scroll-timeline-name>', // References the registered syntax from earlier
+    initialValue: 'none',
+    inherits: false,
+    animatable: CSS.parser.ANIMATABLE_DISCRETE,
+});
+```
+
+### Computing registered CSS properties
+
+#### Example: `size` property
+
+```js
+// Register the `size` property registration, using whatever the `width` property supports.
+CSS.parser.registerProperty('size', {
+    extends: 'width',
+});
+
+const matchedElemements = CSS.parser
+    .matchProperty('size')
+    .onMatch(parserMatch => {
+        const { element, value } = parserMatch;
+
+        // The size property is a shorthand for setting the width and height directly
+        return {
+            'width': value.toString(),
+            'height': value.toString()
+        };
+    })
+    .computeTo(parserMatch => {
+        const { element, value } = parserMatch;
+        const styles = getComputedStyle(element);
+
+        if (isAbsoluteLength(value)) return value;
+        if (isViewportRelativeLengths(value)) return resolveViewportLength(value);
+
+        if (isFontRelativeLengths(value)) return resolveFontRelativeLength(value, styles);
+        if (isPercentage(value)) return resolvePercentage(value, styles.getPropertyValue('width'));
+
+        // @TODO: Incorporate CSS.resolveLength
+        // @TODO: Keyword computation
+
+        throw new Error('Cannot resolve length'); // IACVT
+    });
+```
 
 #### Example: `position: fixed / visual`
 
