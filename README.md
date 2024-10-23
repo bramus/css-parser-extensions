@@ -50,7 +50,7 @@ This document is intended as a starting point for engaging the community and sta
 
 A common type of feedback heard from authors on new CSS features is that they they won’t use it because said feature does not have cross-browser support. This feedback is also heard for features that can be used as a Progressive Enhancement. Within their organization there are often still expectations that [websites need to look exactly the same in every browser](https://web.archive.org/web/20230326062701/https://dowebsitesneedtolookexactlythesameineverybrowser.com/). As a result, the adoption of new CSS features – PE-capable or not – is blocked until it is [Baseline Widely Available](https://web.dev/baseline).
 
-To aid in the adoption of new CSS features, polyfills can be created. The [polyfill for container queries](https://github.com/GoogleChromeLabs/container-query-polyfill) for example has proven its worth. However, this polyfill – like any other CSS polfyill – is not perfect and comes with limitations because [polyfilling CSS features comes with a lot of challenges and pitfalls](https://philipwalton.com/articles/the-dark-side-of-polyfilling-css/).
+To aid in the adoption of new CSS features, polyfills can be created. The [polyfill for container queries](https://github.com/GoogleChromeLabs/container-query-polyfill) for example has proven its worth. However, this polyfill – like any other CSS polyfill – is not perfect and comes with limitations because [polyfilling CSS features comes with a lot of challenges and pitfalls](https://philipwalton.com/articles/the-dark-side-of-polyfilling-css/).
 
 CSS Parser Extensions aims to remove these limitations by allowing authors to extend the CSS Parser with new syntaxes, properties, and rules for it to support. By tapping directly into the CSS parser, CSS polyfills become easier to author, have a reduced size & performance footprint, and become more robust.
 
@@ -118,7 +118,7 @@ By extending the CSS Parser that ships with the UA, authors don’t need to play
 
 In the UA, the CSSParser is exposed to authors as `CSS.parser`
 
-Registering a new feature:
+#### Registering a new feature
 
 - CSS Selectors: `CSS.parser.registerSelector(name, callback)`
 - CSS Functions: `CSS.parser.registerFunction(…)`
@@ -127,7 +127,7 @@ Registering a new feature:
 - CSS Keywords: `CSS.parser.registerKeyword(…)`
 - @TODO: At-Rules? (`@container`, `@keyframes` with range info, …)
 
-Detecting if a feature is supported:
+#### Detecting if a feature is supported
 
 - CSS Selectors: `CSS.parser.supportsSelector(name)`
 - CSS Functions: `CSS.parser.supportsFunction(…)`
@@ -137,22 +137,25 @@ Detecting if a feature is supported:
 
 _Note: These methods should typically not be used as you most likely want registrations made with CSS Parser Extensions to override UA-defined things for compatibility reasons. That way, UAs can ship new features without breaking websites that use the polyfill._
 
-Utility Functions:
+#### Utility Functions
 
 - `window.getSpecifiedStyle(HTMLElement element, optional CSSOMString? pseudoElt)` _(Also see [w3c/csswg-drafts#10002](https://github.com/w3c/csswg-drafts/issues/10002))_
 - `CSS.parser.resolveLength(CSSUnitValue value, optional HTMLElement? element)`
 
-Constants:
+#### Constants
 
 - @TODO: `CSS.parser.ANIMATABLE_DISCRETE` and friends
 
-@TODO: Idea: Registrations?
+#### Registrations
 
-- `CSS.parser.registrations.properties.has('animation-range');`
-- `CSS.parser.registrations.functions.has('animation-range');`
-- …
+@TODO: This is a vague idea … needs work
 
-@TODO: Give this a place:
+- E.g. `CSS.parser.registrations.properties.has('animation-range');`
+- E.g. `CSS.parser.registrations.functions.has('animation-range');`
+
+#### Interfaces
+
+@TODO: Define all the interfaces (`CSSParserMatchCollection`, `CSSParserMatch`, …)
 
 ```js
 interface CSSParserMatchCollection {
@@ -169,8 +172,8 @@ interface CSSParserMatch {
 
 ### Timing
 
-@TODO: Timing of the registration
-@TODO: Timing of the execution: parsed value time (?)
+@TODO: Timing of the registration: must be done upfront, or the parser will already have thrown away things.
+@TODO: Timing of the execution: parsed value time
 
 ## Practical
 
@@ -226,16 +229,18 @@ if (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
 
 #### Example: `at-rule()`
 
-@TODO
 
 #### Example: `random()`
 
 ```js
 const registeredRandomValues = new WeakMap(); // Used to persist a generated random value per element
 CSS.parser
-    .registerFunction('random(min:<number> = 0, max:<number> = 1):<number>', ({ element, properties }, { min, max }) => {
-        return Math.floor(min + Math.random() * max);
-    })
+    .registerFunction(
+        'random(min:<number> = 0, max:<number> = 1):<number>',
+        ({ min, max }) => {
+            return Math.floor(min + Math.random() * max);
+        }
+    )
     .onMatch(parserMatch => {
         const { element, registeredFunction } = parserMatch;
 
@@ -250,9 +255,9 @@ CSS.parser
         const { element } = parserMatch;
         return registeredRandomValues.get(element);
     });
-
-// @TODO: What about allowing the value to change when a MQ matches?
 ```
+
+@TODO: What about allowing the value to change when a MQ matches?
 
 ### Registering a Keyword
 
@@ -277,9 +282,9 @@ CSS.parser
         const { element } = parserMatch;
         return randomValuesStore.get(element);
     });
-
-// @TODO: What about allowing the value to change when a MQ matches?
 ```
+
+@TODO: What about allowing the value to change when a MQ matches?
 
 ### Registering a Syntax
 
@@ -290,6 +295,8 @@ CSS.parser.registerSyntax('<scroll-timeline-name>', '[ none | <dashed-ident> ]#'
 ```
 
 #### Using a function
+
+@TODO: This needs work
 
 ```js
 CSS.parser.registerSyntax('<foo-bar>', function(str) {
