@@ -13,9 +13,10 @@ Author(s): [Bramus](https://www.bram.us)
     - [2 Parsing the styles](#2-parsing-the-styles)
     - [3 Applying the styles](#3-applying-the-styles)
 - [Proposed solution](#proposed-solution)
+    - [Description](#description)
     - [Benefits](#benefits)
     - [API Shape](#api-shape)
-    - [Timing](#timing)
+    - [Considerations](#considerations)
 - [Practical](#practical)
     - [Registering CSS selectors](#registering-css-selectors)
         - [Example: `headings`](#example-headings)
@@ -35,6 +36,7 @@ Author(s): [Bramus](https://www.bram.us)
         - [Example: `size` property](#example-size-property)
         - [Example: `position: fixed / visual`](#example-position-fixed--visual)
         - [Example: Scroll-Driven Animations](#example-scroll-driven-animations)
+- [Case Study: The scroll-driven animations polyfill](#case-study-the-scroll-driven-animations-polyfill)
 
 ## Status of this document
 
@@ -93,6 +95,8 @@ And oh, there’s also something called Shadow DOM which complicates things.
 
 ## Proposed solution
 
+### Description
+
 To allow authors to more easily write polyfills, this explainer proposes a JavaScript interface to the CSS Parser that allows authors to extend it with new syntax support. Authors can use it to register various CSS aspects:
 
 - CSS Selectors
@@ -139,8 +143,9 @@ _Note: These methods should typically not be used as you most likely want regist
 
 #### Utility Functions
 
-- `window.getSpecifiedStyle(HTMLElement element, optional CSSOMString? pseudoElt)` _(Also see [w3c/csswg-drafts#10002](https://github.com/w3c/csswg-drafts/issues/10002))_
-- `CSS.parser.resolveLength(CSSUnitValue value, optional HTMLElement? element)`
+- _([w3c/csswg-drafts#10002](https://github.com/w3c/csswg-drafts/issues/10002))_ `window.getSpecifiedStyle(HTMLElement elt, optional CSSOMString? pseudoElt)`
+- `CSS.resolveLength(CSSUnitValue value, optional HTMLElement? elt)`
+- `CSS.isAbsoluteLength` and friends.
 
 #### Constants
 
@@ -170,9 +175,10 @@ interface CSSParserMatch {
 }
 ```
 
-### Timing
+### Considerations
 
-@TODO: Timing of the registration: must be done upfront, or the parser will already have thrown away things.
+@TODO: Timing of the registration: must be done upfront, or the parser will already have thrown away things. Not possible in a ServiceWorker, as you need access to the DOM and other things. Registrations need to happen using blocking JavaScript in the head, before any CSS is referenced.
+
 @TODO: Timing of the execution: parsed value time
 
 ## Practical
@@ -544,3 +550,7 @@ if (!CSS.parser.supportsDeclaration('scroll-timeline: --foo')) {
 
 }
 ```
+
+## Case Study: The scroll-driven animations polyfill
+
+@TODO: dissect the SDA polyfill, showing how many bugs have been reported wrt parsing, and showing how big the css-parser+css-om part of the polyfill is.
