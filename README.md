@@ -229,6 +229,31 @@ if (!CSS.parser.supportsFunction('light-dark(<color>, <color>)')) {
 
 #### Example: `at-rule()`
 
+This polyfills [the `at-rule()` function](https://brm.us/at-rule) which authors can use to feature detect support for certain at-rules such as `@property`, `@view-transition`, `@starting-style`, etc. Only the simple form that checks for `@keyword` support is implemented.
+
+```js
+CSS.parser
+    .registerFunction(
+        'at-rule(string:<keyword>):<boolean>',
+        ({ keyword }) => {
+            switch (keyword) {
+                case 'property':
+                    return ("registerProperty" in CSS);
+
+                case 'view-transition':
+                    return ("CSSViewTransitionRule" in window);
+
+                case 'starting-style':
+                    return ("CSSStartingStyleRule" in window);
+
+                // @TODO: Other at-rules …
+
+                default:
+                    return false;
+            }
+        }
+    );
+```
 
 #### Example: `random()`
 
