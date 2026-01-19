@@ -7,17 +7,17 @@ Author(s): [Bramus](https://www.bram.us)
 ## Table of Contents
 
 - [Status of this document](#status-of-this-document)
-- [Intro](#intro)
-- [How to (try to) polyfill CSS today](#how-to-\(try-to\)-polyfill-css-today)
-    - [1\. Gathering all styles](#1.-gathering-all-styles)
-    - [2\. Parsing the styles](#2.-parsing-the-styles)
-    - [3\. Applying the styles](#3.-applying-the-styles)
+- [Intro](#introduction)
+- [How to (try to) polyfill CSS today](#how-to-try-to-polyfill-css-today)
+    - [1\. Gathering all styles](#1-gathering-all-styles)
+    - [2\. Parsing the styles](#2-parsing-the-styles)
+    - [3\. Applying the styles](#3-applying-the-styles)
 - [Proposed Solution](#proposed-solution)
     - [Solution](#solution)
     - [Benefits](#benefits)
     - [API Shape](#api-shape)
         - [Registering a new feature](#registering-a-new-feature)
-        - [Handling a Registrations](#handling-a-registrations)
+        - [Handling a Registration](#handling-a-registration)
         - [Detecting if a feature is supported](#detecting-if-a-feature-is-supported)
         - [Utility Functions](#utility-functions)
         - [Constants](#constants)
@@ -26,10 +26,10 @@ Author(s): [Bramus](https://www.bram.us)
     - [Considerations](#considerations)
 - [Practical](#practical)
     - [Registering CSS Functions](#registering-css-functions)
-        - [Example: the light-dark() function](#example:-the-light-dark\(\)-function)
-        - [Example: the at-rule() function](#example:-the-at-rule\(\)-function)
-        - [Example: a randomBetween() function](#example:-a-randombetween\(\)-function)
-        - [Example: the sibling-index() and sibling-count() functions](#example:-the-sibling-index\(\)-and-sibling-count\(\)-functions)
+        - [Example: the light-dark() function](#example-the-light-dark-function)
+        - [Example: the at-rule() function](#example-the-at-rule-function)
+        - [Example: a randomBetween() function](#example-a-randombetween-function)
+        - [Example: the sibling-index() and sibling-count() functions](#example-the-sibling-index-and-sibling-count-functions)
     - [Registering a keyword](#registering-a-keyword)
         - [Example: the random keyword](#example:-the-random-keyword)
     - [Registering a syntax](#registering-a-syntax)
@@ -38,20 +38,20 @@ Author(s): [Bramus](https://www.bram.us)
     - [Registering CSS Properties](#registering-css-properties)
         - [Registration](#registration)
         - [Computation](#computation)
-            - [Example: the size property](#example:-the-size-property)
-            - [Example: position: fixed / visual](#example:-position:-fixed-/-visual)
-            - [Example: Scroll-Driven Animations](#example:-scroll-driven-animations)
+            - [Example: the size property](#example-the-size-property)
+            - [Example: position: fixed / visual](#example-position-fixed--visual)
+            - [Example: Scroll-Driven Animations](#example-scroll-driven-animations)
 - [Case Studies](#case-studies)
     - [The css-anchor-positioning polyfill package](#the-css-anchor-positioning-polyfill-package)
         - [Metadata](#metadata)
-        - [Impact on source/bundle size](#impact-on-source/bundle-size)
+        - [Impact on source/bundle size](#impact-on-sourcebundle-size)
     - [The container-query-polyfill package](#the-container-query-polyfill-package)
         - [Metadata](#metadata-1)
-        - [Impact on source/bundle size](#impact-on-source/bundle-size-1)
+        - [Impact on source/bundle size](#impact-on-sourcebundle-size-1)
         - [Impact on correctness](#impact-on-correctness)
     - [The scroll-timeline-polyfill package](#the-scroll-timeline-polyfill-package)
         - [Metadata](#metadata-2)
-        - [Impact on source/bundle size](#impact-on-source/bundle-size-2)
+        - [Impact on source/bundle size](#impact-on-sourcebundle-size-2)
         - [Impact on correctness](#impact-on-correctness-1)
 
 ## Status of this document
@@ -75,7 +75,7 @@ To aid in the adoption of new CSS features, polyfills can be created. The [polyf
 
 CSS Parser Extensions aims to remove these limitations and to ease this information gathering by allowing authors to extend the CSS Parser with new syntaxes, properties, keywords, etc. for it to support. By tapping directly into the CSS parser, CSS polyfills become easier to author, have a reduced size & performance footprint, and become more robust.
 
-# **How to (try to) polyfill CSS today** {#how-to-(try-to)-polyfill-css-today}
+# **How to (try to) polyfill CSS today**
 
 *The problem is clearly stated in the talk [The Dark Side of Polyfilling CSS](https://philipwalton.com/articles/the-dark-side-of-polyfilling-css/) by [Philip Walton](mailto:philipwalton@google.com). It is recommended to watch this presentation to get a good understanding of the problem. Below is an abbreviated and less-detailed version of the problem statement.*
 
@@ -93,7 +93,7 @@ Each step has its own challenges and limitations, detailed below, and nicely sum
 
 – Philip Walton
 
-## 1\. Gathering all styles {#1.-gathering-all-styles}
+## 1\. Gathering all styles
 
 Collecting all styles in itself already is challenging, as authors need to gather these from a various sources:
 
@@ -103,7 +103,7 @@ Collecting all styles in itself already is challenging, as authors need to gathe
 
 After collecting all references to these stylesheets it’s not done, as authors also need to keep an eye out for mutations in any of those sources.
 
-## 2\. Parsing the styles {#2.-parsing-the-styles}
+## 2\. Parsing the styles
 
 With all style sheets in hand, authors can then continue to parse the contents of the style sheets. This sounds like a no-brainer but it already comes with challenges as in many cases they can’t access contents of stylesheet being served from a CORS-protected origin.
 
@@ -111,13 +111,13 @@ In case they do have access to the style sheet’s contents, authors need to man
 
 The custom CSS parser they let loose on the source code must also work with the *entire* CSS Syntax. For example, when a UA ships a feature like CSS nesting, the polyfill’s CSS parser also needs to support it. As a result, CSS parsers used in CSS polyfills constantly need to play catch-up to support the latest syntax.
 
-## 3\. Applying the styles {#3.-applying-the-styles}
+## 3\. Applying the styles
 
 With the styles parsed authors must then figure out which elements they need to apply things to. For declarations for example, this basically means that they need to write their own cascade. They also need to implement CSS features such as Media Queries and take those into account. And oh, there’s also the Shadow DOM which complicates things.
 
-# **Proposed Solution** {#proposed-solution}
+# **Proposed Solution**
 
-## Solution {#solution}
+## Solution
 
 What if, instead of having polyfill authors to write their own parser and cascade, they could teach the parser some new tricks?
 
@@ -140,17 +140,17 @@ Furthermore some utility functions are made available to authors to, for example
 
 @TODO: Excluded are custom selectors. Explain why.
 
-## Benefits {#benefits}
+## Benefits
 
 By allowing authors to extend the CSS Parser that ships with the UA, they no longer need to gather all styles, parse stylesheets themselves, or figure out when to apply styles to an element. The resulting polyfills will be easier to author, smaller in size, perform faster, and be more robust and efficient.
 
 With robust CSS polyfills powered by CSS Parser Extensions available, the adoption of CSS features is no longer blocked on Baseline widely available cross-browser support, leading to an increased adoption rate.
 
-## API Shape {#api-shape}
+## API Shape
 
 In the UA, the CSSParser is exposed to authors as CSS.parser
 
-### Registering a new feature {#registering-a-new-feature}
+### Registering a new feature
 
 * CSS Functions: `CSS.parser.registerFunction(…)`  
 * CSS Syntaxes: `CSS.parser.registerSyntax(…)`  
@@ -159,14 +159,14 @@ In the UA, the CSSParser is exposed to authors as CSS.parser
 * @TODO: At-Rules (`@container`, `@keyframes` with range info, …)  
 * @TODO: more?
 
-### Handling a Registrations {#handling-a-registrations}
+### Handling a Registration
 
 * .substibuteAs(match)  
 * .onElementMatch(match)  
 * .onElementUnmatch(match)  
 * .computeTo()
 
-### Detecting if a feature is supported {#detecting-if-a-feature-is-supported}
+### Detecting if a feature is supported
 
 * CSS Functions: `CSS.parser.supportsFunction(…)`  
 * CSS Syntaxes: `CSS.parser.supportsSyntax(…)`  
@@ -176,7 +176,7 @@ In the UA, the CSSParser is exposed to authors as CSS.parser
 
 *Note: These methods should typically not be used as you most likely want registrations made with CSS Parser Extensions to override UA-defined things for compatibility reasons. That way, UAs can ship new features without breaking websites that use the polyfill.*
 
-### Utility Functions {#utility-functions}
+### Utility Functions
 
 *(incomplete list)*
 
@@ -188,7 +188,7 @@ In the UA, the CSSParser is exposed to authors as CSS.parser
   * See [https://github.com/flackr/scroll-timeline/blob/master/src/numeric-values.js\#L30-L86](https://github.com/flackr/scroll-timeline/blob/master/src/numeric-values.js#L30-L86) for example  
   * But: can easily be polyfilled today but would require authors to play catch up when CSS gets a new unit.
 
-### Constants {#constants}
+### Constants
 
 * `CSS.parser.animation_types` defines if a registered property is [animatable](https://www.w3.org/TR/web-animations/#animation-type) or not  
   * `DISCRETE` \= …  
@@ -210,7 +210,7 @@ In the UA, the CSSParser is exposed to authors as CSS.parser
   * `DOM_MUTATION` \= A DOM Mutation (Content Attribute Change)  
   * …
 
-### Registrations {#registrations}
+### Registrations
 
 @TODO: Add some API surface to figure out if something was polyfilled or not. This is a vague idea … needs work
 
@@ -219,11 +219,11 @@ In the UA, the CSSParser is exposed to authors as CSS.parser
 
 But: makes it too easy to conditionally register a polyfill … So should we drop it? But then again: authors can already easily conditionally load something through `CSS.supports()` … and this call could specifically know if something was polyfilled instead of supported (which can be native or polyfilled).
 
-### Interfaces {#interfaces}
+### Interfaces
 
 @TODO: Define all the interfaces (`CSSElementMatchCollection`, `CSSElementMatch`, `CSSParserMatch`, …)
 
-## Considerations {#considerations}
+## Considerations
 
 @TODO: Timing of the registration: must be done upfront, or the parser will already have thrown away things. Not possible in a ServiceWorker, as you need access to the DOM and other things. Registrations need to happen using blocking JavaScript in the head, before any CSS is referenced.
 
@@ -231,11 +231,11 @@ But: makes it too easy to conditionally register a polyfill … So should we dro
 
 @TODO: Double opt-in (and even scoped per stylesheet)? [Tab Atkins-Bittner](mailto:tabatkins@google.com) suggested this. But: authors want to just drop in the polyfill and be done with it. 
 
-# **Practical** {#practical}
+# **Practical**
 
-## Registering CSS Functions {#registering-css-functions}
+## Registering CSS Functions
 
-### Example: the `light-dark()` function {#example:-the-light-dark()-function}
+### Example: the `light-dark()` function
 
 ```javascript
 CSS.parser
@@ -255,7 +255,7 @@ CSS.parser
 );
 ```
 
-### Example: the `at-rule()` function {#example:-the-at-rule()-function}
+### Example: the `at-rule()` function
 
 This polyfills the `at-rule()` function which authors can use to [feature detect support for certain at-rules](https://www.bram.us/2022/01/20/detect-at-rule-support-with-the-at-rule-function/) such as `@property`, `@view-transition`, `@starting-style`, etc. Only the simple form that checks for `@keyword` support is implemented.
 
@@ -301,7 +301,7 @@ CSS.parser
 ;
 ```
 
-### Example: a `randomBetween()` function {#example:-a-randombetween()-function}
+### Example: a `randomBetween()` function
 
 ```javascript
 CSS.parser
@@ -320,13 +320,13 @@ CSS.parser
 
 @TODO: What about allowing the value to change when a MQ matches?
 
-### Example: the `sibling-index()` and `sibling-count()` functions {#example:-the-sibling-index()-and-sibling-count()-functions}
+### Example: the `sibling-index()` and `sibling-count()` functions
 
 @TODO: Write this. Don’t forget to add a MutationObserver invalidation.
 
-## Registering a keyword {#registering-a-keyword}
+## Registering a keyword
 
-### Example: the `random` keyword {#example:-the-random-keyword}
+### Example: the `random` keyword
 
 ```javascript
 CSS.parser
@@ -340,15 +340,15 @@ CSS.parser
 ;
 ```
 
-## Registering a syntax {#registering-a-syntax}
+## Registering a syntax
 
-### Using the CSS Syntax syntax {#using-the-css-syntax-syntax}
+### Using the CSS Syntax syntax
 
 ```javascript
 CSS.parser.registerSyntax('<scroll-timeline-name>', '[ none | <dashed-ident> ]#');
 ```
 
-### Using a function {#using-a-function}
+### Using a function
 
 @TODO: This needs work…
 
@@ -363,9 +363,9 @@ CSS.parser.registerSyntax('<foo-bar>', function(str) {
 });
 ```
 
-## Registering CSS Properties {#registering-css-properties}
+## Registering CSS Properties
 
-### Registration {#registration}
+### Registration
 
 ```javascript
 CSS.parser.registerSyntax('<position-arg>', 'layout | visual | visual-unzoomed');
@@ -385,9 +385,9 @@ CSS.parser.registerProperty('scroll-timeline-name', {
 });
 ```
 
-### Computation {#computation}
+### Computation
 
-#### Example: the `size` property {#example:-the-size-property}
+#### Example: the `size` property
 
 ```javascript
 CSS.parser
@@ -428,7 +428,7 @@ CSS.parser
 ;
 ```
 
-#### Example: `position: fixed / visual` {#example:-position:-fixed-/-visual}
+#### Example: `position: fixed / visual`
 
 This implements position: fixed / visual, as discussed in [w3c/csswg-drafts\#7475](https://github.com/w3c/csswg-drafts/issues/7475#issuecomment-1182982687)
 
@@ -491,7 +491,7 @@ window.visualViewport.addEventListener('resize', () => {
 });
 ```
 
-#### Example: Scroll-Driven Animations {#example:-scroll-driven-animations}
+#### Example: Scroll-Driven Animations
 
 @TODO: This example is unfinished
 
@@ -605,20 +605,20 @@ CSS.parser
 ;
 ```
 
-# **Case Studies** {#case-studies}
+# **Case Studies**
 
 Taking a look at some CSS Polyfills and how CSS Parser Extensions would influence these.
 
-## The `css-anchor-positioning` polyfill package {#the-css-anchor-positioning-polyfill-package}
+## The `css-anchor-positioning` polyfill package
 
-### Metadata {#metadata}
+### Metadata
 
 * Source Code: [https://github.com/oddbird/css-anchor-positioning](https://github.com/oddbird/css-anchor-positioning)  
 * Source Size: 120kB  
 * Bundlephobia: [https://bundlephobia.com/package/@oddbird/css-anchor-positioning@0.3.1](https://bundlephobia.com/package/@oddbird/css-anchor-positioning@0.3.1)  
 * Bundle size: 221.5kB minified, 62.6kB minified \+ gzipped
 
-### Impact on source/bundle size {#impact-on-source/bundle-size}
+### Impact on source/bundle size
 
 *tl;dr projected savings \= 85%*
 
@@ -636,16 +636,16 @@ Furthermore some util functions can also be replaced by the util functions CSS P
 All combined, a similar polyfill powered by CSS Parser Extensions would be ±15% of the current package’s size.  
 *(15% \= (1 \- 174/221)\* (1 \- 34 / 120))*.
 
-## The `container-query-polyfill` package {#the-container-query-polyfill-package}
+## The `container-query-polyfill` package
 
-### Metadata {#metadata-1}
+### Metadata
 
 * Source Code: [https://github.com/GoogleChromeLabs/container-query-polyfill](https://github.com/GoogleChromeLabs/container-query-polyfill)  
 * Source Size: 156kB  
 * Bundlephobia: [https://bundlephobia.com/package/container-query-polyfill@1.0.2](https://bundlephobia.com/package/container-query-polyfill@1.0.2)  
 * Bundle size: 29.6kB minified, 9.8kB minified \+ gzipped
 
-### Impact on source/bundle size {#impact-on-source/bundle-size-1}
+### Impact on source/bundle size
 
 *tl;dr projected savings \= 64%*
 
@@ -664,7 +664,7 @@ Combined, that’s 100kB (64%) that can be shaved off the total of 156kB.
 
 Finally the `engine.ts` can be adjusted to remove functions such as `registerStyleSheet` which no longer needs to happen.
 
-### Impact on correctness {#impact-on-correctness}
+### Impact on correctness
 
 CSS Parser Extensions would remove the biggest [limitation](https://github.com/GoogleChromeLabs/container-query-polyfill?tab=readme-ov-file#limitations) the polyfill currently has:
 
@@ -672,16 +672,16 @@ CSS Parser Extensions would remove the biggest [limitation](https://github.com/G
 
 Of that limitation, only the lack of `CSSContainerRule` would remain.
 
-## The `scroll-timeline-polyfill` package {#the-scroll-timeline-polyfill-package}
+## The `scroll-timeline-polyfill` package
 
-### Metadata {#metadata-2}
+### Metadata
 
 * Source Code: [https://github.com/flackr/scroll-timeline](https://github.com/flackr/scroll-timeline)  
 * Source Size: 236kB  
 * Bundlephobia: [https://bundlephobia.com/package/scroll-timeline-polyfill](https://bundlephobia.com/package/scroll-timeline-polyfill)  
 * Bundle size: 61.34kB minified, 17.6kB minified \+ gzipped
 
-### Impact on source/bundle size {#impact-on-source/bundle-size-2}
+### Impact on source/bundle size
 
 *tl;dr projected savings \= 48%*
 
@@ -697,7 +697,7 @@ A big part of the source code is dedicated to parsing CSS and CSSOM calculations
 
 Combined, that’s 112.2kB that can immediately be removed from the source.
 
-### Impact on correctness {#impact-on-correctness-1}
+### Impact on correctness
 
 Currently there are a bunch of open bugs and shortcomings that still need to be addressed. With CSS Parser Extensions, these bugs would not have existed in the first place:
 
