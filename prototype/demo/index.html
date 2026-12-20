@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>CSS Parser Extensions — 4-Layer Architecture Prototype</title>
+
+  <!--
+    Layer 1: Pure Declarative Grammar Manifest ("Import Maps for CSS")
+    Zero JS execution at parse time; supports SmooshGate override-by-default
+    and optional `unless` native @supports guards.
+  -->
+  <script type="css-grammar">
+  {
+    "properties": {
+      "size": {
+        "unless": "(size: 50%)",
+        "syntax": "[ $w:<length-percentage [0,∞]> | $w:auto ] [ $h:<length-percentage [0,∞]> | $h:auto ]?",
+        "shorthand": {
+          "width": "$w",
+          "height": "$h ?? $w"
+        }
+      }
+    },
+    "functions": {
+      "at-rule": {
+        "unless": "at-rule(@supports)",
+        "context": "supports",
+        "argumentsSyntax": "$keyword:<at-keyword-token>",
+        "returnSyntax": "<boolean>"
+      },
+      "randomBetween": {
+        "argumentsSyntax": "[ [ per-element | element-shared ] , ]? <number> , <number>",
+        "returnSyntax": "<number>"
+      },
+      "sibling-index": {
+        "argumentsSyntax": "",
+        "returnSyntax": "<integer>"
+      },
+      "sibling-count": {
+        "argumentsSyntax": "",
+        "returnSyntax": "<integer>"
+      },
+      "light-dark": {
+        "argumentsSyntax": "<color> , <color>",
+        "returnSyntax": "<color>"
+      }
+    },
+    "keywords": {
+      "random": {
+        "returnSyntax": "<number>"
+      }
+    },
+    "pseudoClasses": {
+      ":heading": {
+        "unless": "selector(:heading)",
+        "alias": ":is(h1, h2, h3, h4, h5, h6)"
+      },
+      ":blank": {
+        "unless": "selector(:blank)"
+      }
+    }
+  }
+  </script>
+
+  <!-- Userland meta-polyfill implementing CSS.parser, CSS.valueWorklet, StyleObserver -->
+  <script type="module" src="/js/css-parser-extensions/polyfill.js"></script>
+
+  <style>
+    @layer base, demo;
+
+    @layer base {
+      :root {
+        color-scheme: light dark;
+        --surface-bg: #f7f8fb;
+        --surface-card: #ffffff;
+        --surface-border: #d4dae6;
+        --text-primary: #171c28;
+        --text-muted: #525d73;
+        --accent: #2563eb;
+        --ok-bg: #166534;
+        --ok-fg: #ffffff;
+        --fail-bg: #991b1b;
+        --fail-fg: #ffffff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface-bg: #0f131c;
+          --surface-card: #181f2e;
+          --surface-border: #2c374f;
+          --text-primary: #eef2fa;
+          --text-muted: #a2aec6;
+          --accent: #60a5fa;
+          --ok-bg: #15803d;
+          --fail-bg: #b91c1c;
+        }
+      }
+
+      body {
+        margin: 0;
+        padding-block: 2rem 4rem;
+        padding-inline: 1.5rem;
+        font-family: system-ui, -apple-system, sans-serif;
+        line-height: 1.5;
+        background-color: var(--surface-bg);
+        color: var(--text-primary);
+      }
+
+      main {
+        max-inline-size: 58rem;
+        margin-inline: auto;
+        display: grid;
+        gap: 1.5rem;
+      }
+
+      header p {
+        color: var(--text-muted);
+        margin-block: 0.5rem 0;
+      }
+
+      section.card {
+        background-color: var(--surface-card);
+        border: 1px solid var(--surface-border);
+        border-radius: 0.75rem;
+        padding: 1.25rem 1.5rem;
+      }
+
+      .eyebrow {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+        margin-block: 0 0.25rem;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.9em;
+      }
+
+      button {
+        font: inherit;
+        padding-block: 0.45rem;
+        padding-inline: 0.85rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--surface-border);
+        background-color: var(--surface-bg);
+        color: var(--text-primary);
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .status-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block-start: 0.75rem;
+      }
+
+      .pill {
+        font-size: 0.82rem;
+        padding-block: 0.25rem;
+        padding-inline: 0.65rem;
+        border-radius: 999px;
+        border: 1px solid var(--surface-border);
+        background-color: var(--surface-bg);
+      }
+    }
+
+    @layer demo {
+      /* Demo 1: Layer 1 Declarative Shorthand (`size` -> `width` + `height`) */
+      .size-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        margin-block-start: 0.75rem;
+      }
+
+      .size-box {
+        display: grid;
+        place-items: center;
+        border-radius: 0.5rem;
+        background-color: var(--accent);
+        color: #ffffff;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-align: center;
+      }
+
+      .size-square {
+        size: 88px;
+      }
+
+      .size-rect {
+        size: 168px 64px;
+      }
+
+      /* Demo 2: Layer 1 Declarative Pseudo-Class Alias (`:heading`) */
+      .heading-demo :heading {
+        border-inline-start: 4px solid var(--accent);
+        padding-inline-start: 0.65rem;
+        margin-block: 0.45rem;
+      }
+
+      /* Demo 3: Layer 1 + Layer 4 State Bitmask (`:blank`) */
+      .blank-form {
+        display: grid;
+        gap: 0.85rem;
+        max-inline-size: 28rem;
+        margin-block-start: 0.75rem;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      .field-inline {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .blank-form input[type="text"],
+      .blank-form textarea {
+        font: inherit;
+        font-size: max(1rem, 1em);
+        padding: 0.55rem 0.7rem;
+        border-radius: 0.45rem;
+        border: 2px solid var(--ok-bg);
+        background-color: var(--surface-bg);
+        color: var(--text-primary);
+      }
+
+      .blank-form input[type="text"]:blank,
+      .blank-form textarea:blank {
+        border-color: #d97706;
+        border-style: dashed;
+      }
+
+      .blank-form input[type="checkbox"]:blank + label::after {
+        content: " (blank / unchecked)";
+        color: #d97706;
+        font-weight: 600;
+      }
+
+      .blank-form input[type="checkbox"]:not(:blank) + label::after {
+        content: " (checked)";
+        color: var(--ok-bg);
+        font-weight: 600;
+      }
+
+      /* Demo 4: Layer 1 + Layer 3 + Layer 4 `@supports at-rule()` */
+      .supports-list {
+        list-style: none;
+        padding: 0;
+        margin-block: 0.75rem 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+        gap: 0.5rem;
+      }
+
+      .supports {
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.45rem;
+        background-color: var(--fail-bg);
+        color: var(--fail-fg);
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .supports::after {
+        content: "No";
+        opacity: 0.9;
+      }
+
+      @supports at-rule(@layer) {
+        .supports[data-rule="@layer"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@layer"]::after {
+          content: "Yes";
+        }
+      }
+      @supports at-rule(@view-transition) {
+        .supports[data-rule="@view-transition"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@view-transition"]::after {
+          content: "Yes";
+        }
+      }
+      @supports at-rule(@property) {
+        .supports[data-rule="@property"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@property"]::after {
+          content: "Yes";
+        }
+      }
+      @supports at-rule(@container) {
+        .supports[data-rule="@container"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@container"]::after {
+          content: "Yes";
+        }
+      }
+      @supports at-rule(@scope) {
+        .supports[data-rule="@scope"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@scope"]::after {
+          content: "Yes";
+        }
+      }
+      @supports at-rule(@starting-style) {
+        .supports[data-rule="@starting-style"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@starting-style"]::after {
+          content: "Yes";
+        }
+      }
+      @supports at-rule(@page) {
+        .supports[data-rule="@page"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@page"]::after {
+          content: "Yes";
+        }
+      }
+      @supports at-rule(@inexistent) {
+        .supports[data-rule="@inexistent"] {
+          background-color: var(--ok-bg);
+        }
+        .supports[data-rule="@inexistent"]::after {
+          content: "Yes";
+        }
+      }
+
+      /* Demo 5: Layer 2 CSSValueWorklet (`randomBetween()` + `random` keyword) */
+      .swatch-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-block-start: 0.65rem;
+      }
+
+      .swatch {
+        size: 76px 52px;
+        border-radius: 0.5rem;
+        display: grid;
+        place-items: center;
+        color: #ffffff;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+      }
+
+      .swatch-per-element {
+        background-color: hsl(calc(randomBetween(per-element, 0, 360) * 1deg) 70% 45%);
+      }
+
+      .swatch-shared {
+        background-color: hsl(calc(randomBetween(element-shared, 0, 360) * 1deg) 70% 45%);
+      }
+
+      .swatch-keyword {
+        background-color: var(--accent);
+        opacity: calc(0.35 + random * 0.65);
+      }
+
+      /* Demo 6: Layer 2 CSSValueWorklet Auto-Tracking (`sibling-index()`, `sibling-count()`, `light-dark()`) */
+      .sibling-list {
+        list-style: none;
+        padding: 0;
+        margin-block: 0.75rem 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .sibling-item {
+        --hue: calc((sibling-index() - 1) * (300 / sibling-count()) * 1deg);
+        background-color: hsl(var(--hue) 70% 42%);
+        color: #ffffff;
+        padding-block: 0.45rem;
+        padding-inline: 0.75rem;
+        border-radius: 0.45rem;
+        font-weight: 600;
+        font-size: 0.88rem;
+      }
+
+      .theme-card {
+        margin-block-start: 1rem;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--surface-border);
+        background-color: light-dark(#eef4ff, #111827);
+        color: light-dark(#111827, #f3f4f6);
+      }
+
+      .theme-card[data-scheme="light"] {
+        color-scheme: light;
+      }
+
+      .theme-card[data-scheme="dark"] {
+        color-scheme: dark;
+      }
+
+      .controls-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block-start: 0.65rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>CSS Parser Extensions — Prototype Showcase</h1>
+      <p>
+        Live userland meta-polyfill demonstrating the 4-layer architecture:
+        declarative <code>&lt;script type="css-grammar"&gt;</code>, isolated
+        <code>CSS.valueWorklet</code>, <code>StyleObserver</code>, and cascade-safe Layer 4 outputs.
+      </p>
+      <div id="feature-status" class="status-grid" aria-label="Registered feature statuses"></div>
+    </header>
+
+    <section class="card" aria-labelledby="demo-1-title">
+      <p class="eyebrow">Layer 1 · Declarative Shorthand (Zero JS)</p>
+      <h2 id="demo-1-title">1. The <code>size</code> Shorthand Property</h2>
+      <p>Expanded at parse time directly into <code>width</code> and <code>height</code> without JavaScript.</p>
+      <div class="size-row">
+        <div class="size-box size-square">size: 88px</div>
+        <div class="size-box size-rect">size: 168px 64px</div>
+      </div>
+    </section>
+
+    <section class="card heading-demo" aria-labelledby="demo-2-title">
+      <p class="eyebrow">Layer 1 · Declarative Pseudo-Class Alias (Zero JS)</p>
+      <h2 id="demo-2-title">2. The <code>:heading</code> Pseudo-Class Alias</h2>
+      <p>Desugars declaratively to <code>:is(h1, h2, h3, h4, h5, h6)</code> (from the <code>headings</code> example on <code>add-prototype</code>).</p>
+      <h3>Matched Level-3 Heading</h3>
+      <h4>Matched Level-4 Heading</h4>
+      <p>Regular paragraph (not matched by <code>:heading</code>).</p>
+    </section>
+
+    <section class="card" aria-labelledby="demo-3-title">
+      <p class="eyebrow">Layer 1 + Layer 4 · Polyfill Pseudo-Class State Bitmask</p>
+      <h2 id="demo-3-title">3. The <code>:blank</code> Pseudo-Class</h2>
+      <p>Rewritten from <code>add-prototype</code>. Dashed amber border = <code>:blank</code>; solid green border = non-blank. Zero JS during selector matching.</p>
+      <form class="blank-form" id="blank-form">
+        <div class="field">
+          <label for="blank-name">Display name (starts empty -> <code>:blank</code>)</label>
+          <input id="blank-name" name="display_name" type="text" placeholder="Type to clear :blank">
+        </div>
+        <div class="field">
+          <label for="blank-note">Bio note (pre-filled -> not <code>:blank</code>)</label>
+          <textarea id="blank-note" name="bio" rows="2">Hello from Layer 4!</textarea>
+        </div>
+        <div class="field-inline">
+          <input id="blank-check" name="opt_in" type="checkbox">
+          <label for="blank-check">Checkbox state</label>
+        </div>
+        <div class="controls-row">
+          <button type="reset">Reset form</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="demo-4-title">
+      <p class="eyebrow">Layer 1 + Layer 3 + Layer 4 · Conditional Feature Function</p>
+      <h2 id="demo-4-title">4. <code>@supports at-rule(&lt;at-keyword-token&gt;)</code></h2>
+      <p>Rewritten from <code>add-prototype</code> using <code>StyleObserver</code> + <code>getConditionalRuleHandle('supports')</code>.</p>
+      <ul class="supports-list">
+        <li class="supports" data-rule="@property"><code>@property</code></li>
+        <li class="supports" data-rule="@layer"><code>@layer</code></li>
+        <li class="supports" data-rule="@view-transition"><code>@view-transition</code></li>
+        <li class="supports" data-rule="@container"><code>@container</code></li>
+        <li class="supports" data-rule="@scope"><code>@scope</code></li>
+        <li class="supports" data-rule="@starting-style"><code>@starting-style</code></li>
+        <li class="supports" data-rule="@page"><code>@page</code></li>
+        <li class="supports" data-rule="@inexistent"><code>@inexistent</code></li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="demo-5-title">
+      <p class="eyebrow">Layer 1 + Layer 2 · CSSValueWorklet &amp; Deterministic <code>ctx.identity</code></p>
+      <h2 id="demo-5-title">5. <code>randomBetween()</code> &amp; the <code>random</code> Keyword</h2>
+      <p><code>per-element</code> hashes <code>(documentSeed, ruleId, elementId)</code>; <code>element-shared</code> hashes <code>(documentSeed, ruleId)</code> so siblings share the exact same color.</p>
+      <div class="swatch-row" aria-label="per-element randomBetween swatches">
+        <div class="swatch swatch-per-element">per-el 1</div>
+        <div class="swatch swatch-per-element">per-el 2</div>
+        <div class="swatch swatch-per-element">per-el 3</div>
+        <div class="swatch swatch-per-element">per-el 4</div>
+      </div>
+      <div class="swatch-row" aria-label="element-shared randomBetween swatches">
+        <div class="swatch swatch-shared">shared 1</div>
+        <div class="swatch swatch-shared">shared 2</div>
+        <div class="swatch swatch-shared">shared 3</div>
+        <div class="swatch swatch-shared">shared 4</div>
+      </div>
+      <div class="swatch-row" aria-label="random keyword opacity swatches">
+        <div class="swatch swatch-keyword">kw 1</div>
+        <div class="swatch swatch-keyword">kw 2</div>
+        <div class="swatch swatch-keyword">kw 3</div>
+        <div class="swatch swatch-keyword">kw 4</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="demo-6-title">
+      <p class="eyebrow">Layer 1 + Layer 2 · CSSValueWorklet Auto Dependency Tracking</p>
+      <h2 id="demo-6-title">6. <code>sibling-index()</code>, <code>sibling-count()</code> &amp; <code>light-dark()</code></h2>
+      <p>Adding or removing items automatically invalidates <code>sibling-index()</code> / <code>sibling-count()</code> inside <code>calc()</code>. Toggling the card’s <code>color-scheme</code> automatically re-evaluates <code>light-dark()</code>.</p>
+
+      <div class="controls-row">
+        <button type="button" id="add-sibling">Add sibling item</button>
+        <button type="button" id="remove-sibling">Remove last item</button>
+      </div>
+      <ul id="sibling-list" class="sibling-list">
+        <li class="sibling-item">Item 1</li>
+        <li class="sibling-item">Item 2</li>
+        <li class="sibling-item">Item 3</li>
+        <li class="sibling-item">Item 4</li>
+      </ul>
+
+      <div id="theme-card" class="theme-card" data-scheme="light">
+        <strong>Component-scoped <code>light-dark()</code> override demo</strong>
+        <p>Current card <code>color-scheme</code>: <code id="scheme-label">light</code> (override-by-default mode — evaluated by <code>CSSValueWorklet</code>).</p>
+        <div class="controls-row">
+          <button type="button" id="toggle-scheme">Toggle card light / dark</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Layer 2 Worklet + Layer 3/4 Polyfills (deferred ES modules — zero render blocking!) -->
+  <script type="module" src="/polyfills/at-rule-polyfill.js"></script>
+  <script type="module" src="/polyfills/blank-polyfill.js"></script>
+  <script type="module">
+    await CSS.valueWorklet.addModule('/polyfills/value-worklet.js');
+
+    // Render live feature statuses from CSS.parser.getStatus() using safe DOM APIs
+    const statusRoot = document.getElementById('feature-status');
+    const checks = [
+      ['property', 'size'],
+      ['pseudo-class', ':heading'],
+      ['pseudo-class', ':blank'],
+      ['function', 'at-rule'],
+      ['function', 'randomBetween'],
+      ['keyword', 'random'],
+      ['function', 'sibling-index'],
+      ['function', 'light-dark'],
+    ];
+
+    for (const [kind, name] of checks) {
+      const pill = document.createElement('span');
+      pill.className = 'pill';
+      pill.textContent = `${name}: ${CSS.parser.getStatus(kind, name)}`;
+      statusRoot?.appendChild(pill);
+    }
+
+    // Demo 6 interactive controls (sibling mutations + component color-scheme toggle)
+    const siblingList = document.getElementById('sibling-list');
+    document.getElementById('add-sibling')?.addEventListener('click', () => {
+      if (!siblingList) return;
+      const li = document.createElement('li');
+      li.className = 'sibling-item';
+      li.textContent = `Item ${siblingList.children.length + 1}`;
+      siblingList.appendChild(li);
+    });
+
+    document.getElementById('remove-sibling')?.addEventListener('click', () => {
+      if (!siblingList || siblingList.children.length <= 1) return;
+      siblingList.lastElementChild?.remove();
+    });
+
+    const themeCard = document.getElementById('theme-card');
+    const schemeLabel = document.getElementById('scheme-label');
+    document.getElementById('toggle-scheme')?.addEventListener('click', () => {
+      if (!themeCard || !schemeLabel) return;
+      const next = themeCard.dataset.scheme === 'dark' ? 'light' : 'dark';
+      themeCard.dataset.scheme = next;
+      schemeLabel.textContent = next;
+    });
+  </script>
+</body>
+</html>

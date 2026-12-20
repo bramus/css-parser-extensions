@@ -44,12 +44,14 @@ Author(s): [Bramus](https://www.bram.us)
 - [Practical Examples](#practical-examples)
   - [1. Declarative Shorthand (Zero JS): the `size` property](#1-declarative-shorthand-zero-js-the-size-property)
   - [2. Pure Computed Value (`CSSValueWorklet`): `light-dark()`](#2-pure-computed-value-cssvalueworklet-light-dark)
-  - [3. Deterministic Randomness (`CSSValueWorklet` + Identity Keys): `randomBetween()`](#3-deterministic-randomness-cssvalueworklet--identity-keys-randombetween)
+  - [3. Deterministic Randomness (`CSSValueWorklet` + Identity Keys): `randomBetween()` & the `random` keyword](#3-deterministic-randomness-cssvalueworklet--identity-keys-randombetween--the-random-keyword)
   - [4. Tree-Dependent Functions (`CSSValueWorklet`): `sibling-index()` and `sibling-count()`](#4-tree-dependent-functions-cssvalueworklet-sibling-index-and-sibling-count)
   - [5. Conditional Feature Function: `@supports at-rule()`](#5-conditional-feature-function-supports-at-rule)
-  - [6. Extending an Existing Property Safely: `position: fixed / visual`](#6-extending-an-existing-property-safely-position-fixed--visual)
-  - [7. Conditional Group At-Rule & Custom Units: `@container` & `cqi`](#7-conditional-group-at-rule--custom-units-container--cqi)
-  - [8. Full Multi-Layer Polyfill: Scroll-Driven Animations](#8-full-multi-layer-polyfill-scroll-driven-animations)
+  - [6. Pseudo-Class Aliases & State Bitmasks: `:heading` and `:blank`](#6-pseudo-class-aliases--state-bitmasks-heading-and-blank)
+  - [7. Extending an Existing Property Safely: `position: fixed / visual`](#7-extending-an-existing-property-safely-position-fixed--visual)
+  - [8. Conditional Group At-Rule & Custom Units: `@container` & `cqi`](#8-conditional-group-at-rule--custom-units-container--cqi)
+  - [9. Full Multi-Layer Polyfill: Scroll-Driven Animations](#9-full-multi-layer-polyfill-scroll-driven-animations)
+- [Prototype & Live Demos](#prototype--live-demos)
 - [Case Studies](#case-studies)
   - [The `css-anchor-positioning` polyfill package](#the-css-anchor-positioning-polyfill-package)
   - [The `container-query-polyfill` package](#the-container-query-polyfill-package)
@@ -567,6 +569,8 @@ interface CSSAtRuleGrammar extends CSSBaseExtensionGrammar {
 }
 
 interface CSSPseudoClassGrammar extends CSSBaseExtensionGrammar {
+  /** Pure declarative selector alias (e.g. ":is(h1, h2, h3, h4, h5, h6)" for :heading). Zero JS. */
+  alias?: string;
   /** Optional functional pseudo-class argument syntax (omit for simple state flags). */
   argumentsSyntax?: string;
 }
@@ -625,6 +629,11 @@ interface CSSValueWorkletContext {
 declare function registerValueEvaluator(
   name: string,
   evaluator: (args: ReadonlyArray<CSSStyleValue>, ctx: CSSValueWorkletContext) => CSSStyleValue
+): void;
+
+declare function registerKeywordEvaluator(
+  keyword: string,
+  evaluator: (ctx: CSSValueWorkletContext) => CSSStyleValue
 ): void;
 
 declare function registerUnitEvaluator(
@@ -690,7 +699,7 @@ Because `size` is a pure shorthand for `width` and `height`, Layer 1 handles it 
 {
   "properties": {
     "size": {
-      "unless": "(size: 10px)",
+      "unless": "(size: 50%)",
       "syntax": "[ $w:<length-percentage [0,∞]> | $w:auto ] [ $h:<length-percentage [0,∞]> | $h:auto ]?",
       "shorthand": {
         "width": "$w",
@@ -701,6 +710,8 @@ Because `size` is a pure shorthand for `width` and `height`, Layer 1 handles it 
 }
 </script>
 ```
+
+*(Note: Testing `(size: 50%)` instead of `(size: 10px)` avoids a Blink quirk where `CSS.supports('(size: 10px)')` returns `true` due to the `@page` `size` descriptor, which only accepts lengths and not percentages.)*
 
 ## 2. Pure Computed Value (`CSSValueWorklet`): `light-dark()`
 
@@ -728,9 +739,9 @@ registerValueEvaluator('light-dark', ([lightColor, darkColor], ctx) => {
 });
 ```
 
-## 3. Deterministic Randomness (`CSSValueWorklet` + Identity Keys): `randomBetween()`
+## 3. Deterministic Randomness (`CSSValueWorklet` + Identity Keys): `randomBetween()` & the `random` keyword
 
-Uses stable `ctx.identity` keys so randomness is deterministic across repaints and cache evictions, and naturally supports `@media` changes (because a different matched rule gets a different `ruleId`!):
+Uses stable `ctx.identity` keys so randomness is deterministic across repaints and cache evictions, and naturally supports `@media` changes (because a different matched rule gets a different `ruleId`!). Both a parameterized `randomBetween()` function and a bare `random` keyword follow the exact same pure-worklet pattern:
 
 ```html
 <script type="css-grammar">
@@ -738,6 +749,11 @@ Uses stable `ctx.identity` keys so randomness is deterministic across repaints a
   "functions": {
     "randomBetween": {
       "argumentsSyntax": "[ [ per-element | element-shared ] , ]? <number> , <number>",
+      "returnSyntax": "<number>"
+    }
+  },
+  "keywords": {
+    "random": {
       "returnSyntax": "<number>"
     }
   }
@@ -768,6 +784,11 @@ registerValueEvaluator('randomBetween', (args, ctx) => {
     : hashToUnitFloat(documentSeed, ruleId, declarationIndex, elementId, occurrenceIndex);
 
   return CSS.number(min + r * (max - min));
+});
+
+registerKeywordEvaluator('random', (ctx) => {
+  const { documentSeed, ruleId, declarationIndex, elementId, occurrenceIndex } = ctx.identity;
+  return CSS.number(hashToUnitFloat(documentSeed, ruleId, declarationIndex, elementId, occurrenceIndex));
 });
 ```
 
@@ -848,7 +869,59 @@ const observer = new StyleObserver((entries) => {
 observer.observe(document, { functions: ['at-rule'] });
 ```
 
-## 6. Extending an Existing Property Safely: `position: fixed / visual`
+## 6. Pseudo-Class Aliases & State Bitmasks: `:heading` and `:blank`
+
+Demonstrates both safe selector-extension mechanisms—with **zero JavaScript executed during selector matching**:
+
+- **`:heading`** is a pure **declarative alias** (`alias: ":is(h1, h2, h3, h4, h5, h6)"`) expanded at parse time with zero runtime JS.
+- **`:blank`** is a **Layer 4 Polyfill Pseudo-Class State** whose boolean bitmask is toggled asynchronously on form-control events (`input`, `change`, `reset`, and DOM mutations), while the selector engine matches `:blank` at full native speed.
+
+```html
+<script type="css-grammar">
+{
+  "pseudoClasses": {
+    ":heading": {
+      "unless": "selector(:heading)",
+      "alias": ":is(h1, h2, h3, h4, h5, h6)"
+    },
+    ":blank": {
+      "unless": "selector(:blank)"
+    }
+  }
+}
+</script>
+```
+
+```js
+// blank-polyfill.js
+const blankState = CSS.parser.getStateHandle(':blank');
+
+function isBlankControl(el) {
+  if (el instanceof HTMLInputElement) {
+    if (el.type === 'checkbox' || el.type === 'radio') return !el.checked;
+    return el.value.trim() === '';
+  }
+  if (el instanceof HTMLTextAreaElement) {
+    return el.value.trim() === '';
+  }
+  return false;
+}
+
+function syncElement(el) {
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    blankState.set(el, isBlankControl(el));
+  }
+}
+
+document.querySelectorAll('input, textarea').forEach(syncElement);
+document.addEventListener('input', (e) => syncElement(e.target), true);
+document.addEventListener('change', (e) => syncElement(e.target), true);
+document.addEventListener('reset', (e) => {
+  queueMicrotask(() => e.target.querySelectorAll?.('input, textarea').forEach(syncElement));
+}, true);
+```
+
+## 7. Extending an Existing Property Safely: `position: fixed / visual`
 
 Implements `position: fixed / visual` ([w3c/csswg-drafts#7475](https://github.com/w3c/csswg-drafts/issues/7475#issuecomment-1182982687)) using `<super>` so future native `position` values are never broken, `declaredStyleMap()` to inspect authored insets without feedback loops, and declaration-site substitution:
 
@@ -911,7 +984,7 @@ window.visualViewport?.addEventListener('resize', () => {
 });
 ```
 
-## 7. Conditional Group At-Rule & Custom Units: `@container` & `cqi`
+## 8. Conditional Group At-Rule & Custom Units: `@container` & `cqi`
 
 Demonstrates how `container-query-polyfill` can drop its entire CSS parser, unit evaluator, and stylesheet rewriter while preserving exact cascade specificity and `@layer` order:
 
@@ -958,7 +1031,7 @@ Demonstrates how `container-query-polyfill` can drop its entire CSS parser, unit
 
 The polyfill then observes `container-type` / `container-name` with `StyleObserver` + `ResizeObserver`, evaluates each `@container` prelude against container geometry, and calls `containerRuleHandle.setActive(rule, matches, containerElement)`—letting the native cascade apply all nested rules untouched!
 
-## 8. Full Multi-Layer Polyfill: Scroll-Driven Animations
+## 9. Full Multi-Layer Polyfill: Scroll-Driven Animations
 
 This complete sketch resolves all the gaps in earlier drafts: `animation` shorthand resets (`resetByShorthands`), `@keyframes` timeline-range selectors (`kind: "extend"`), optional unordered `scroll()`/`view()` arguments, and batched `StyleObserver` ordering across `scroll-timeline` and `animation-timeline`:
 
@@ -1087,6 +1160,26 @@ observer.observe(document, {
   ],
 });
 ```
+
+---
+
+# Prototype & Live Demos
+
+A working userland **meta-polyfill** and interactive browser demo suite implementing the 4-layer architecture (`<script type="css-grammar">`, `CSS.valueWorklet`, `StyleObserver`, and Layer 4 cascade-safe output primitives) lives in [`prototype/`](./prototype/):
+
+```bash
+cd prototype
+npm install
+npm start
+```
+
+Open `http://127.0.0.1:3000/` to test live demonstrations of:
+- **Layer 1 Declarative Shorthand**: `size` (`width`/`height` expansion with zero JS)
+- **Layer 1 Declarative Pseudo-Class Alias**: `:heading`
+- **Layer 1 + Layer 4 Pseudo-Class State Bitmask**: `:blank` on live form inputs
+- **Layer 1 + Layer 3 + Layer 4 Conditional Feature Function**: `@supports at-rule(...)`
+- **Layer 1 + Layer 2 `CSSValueWorklet` + `ctx.identity`**: `randomBetween()` (`per-element` & `element-shared`) and the `random` keyword
+- **Layer 1 + Layer 2 `CSSValueWorklet` + Auto Dependency Tracking**: `sibling-index()` / `sibling-count()` inside `calc()` and `light-dark()` with component-level `color-scheme` switching
 
 ---
 

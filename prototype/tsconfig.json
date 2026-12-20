@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./demo/js/css-parser-extensions",
+    "lib": ["esnext", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "esModuleInterop": true
+  },
+  "include": ["src/**/*.ts"]
+}

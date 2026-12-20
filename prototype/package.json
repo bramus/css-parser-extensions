@@ -1,0 +1,18 @@
+{
+  "name": "css-parser-extensions",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "node scripts/rimraf.js build",
+    "build": "tsc --outDir build",
+    "build:demo": "node scripts/rimraf.js demo/js/css-parser-extensions && tsc",
+    "start": "npm run build:demo && npx serve -l tcp://127.0.0.1:3000 demo",
+    "predev": "node scripts/rimraf.js demo/js/css-parser-extensions",
+    "dev": "tsc --watch & npx serve -l tcp://127.0.0.1:3000 demo"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4",
+    "typescript": "^5.6.3"
+  }
+}
