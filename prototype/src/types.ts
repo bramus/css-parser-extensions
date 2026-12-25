@@ -89,6 +89,7 @@ export interface CSSValueWorkletContext {
   readonly usedColorScheme: 'light' | 'dark';
   readonly siblingIndex: number;
   readonly siblingCount: number;
+  readonly childrenCount: number;
   readonly viewport: { readonly width: number; readonly height: number };
   readonly visualViewport: { readonly width: number; readonly height: number; readonly scale: number };
   readonly identity: CSSValueIdentity;

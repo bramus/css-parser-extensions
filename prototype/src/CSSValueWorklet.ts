@@ -11,6 +11,7 @@ import type {
 export interface TrackedDependencies {
   colorScheme: boolean;
   siblings: boolean;
+  children: boolean;
   viewport: boolean;
   mediaQueries: Set<string>;
 }
@@ -138,6 +139,16 @@ export class CSSValueWorkletImpl implements CSSValueWorkletAPI {
       get siblingCount(): number {
         deps.siblings = true;
         return element.parentElement ? element.parentElement.children.length : 1;
+      },
+      get childrenCount(): number {
+        deps.children = true;
+        let count = 0;
+        for (const child of element.children) {
+          if (typeof HTMLElement === 'undefined' || child instanceof HTMLElement) {
+            count++;
+          }
+        }
+        return count;
       },
       get viewport(): { readonly width: number; readonly height: number } {
         deps.viewport = true;

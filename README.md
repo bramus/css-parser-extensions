@@ -45,7 +45,7 @@ Author(s): [Bramus](https://www.bram.us)
   - [1. Declarative Shorthand (Zero JS): the `size` property](#1-declarative-shorthand-zero-js-the-size-property)
   - [2. Pure Computed Value (`CSSValueWorklet`): `light-dark()`](#2-pure-computed-value-cssvalueworklet-light-dark)
   - [3. Deterministic Randomness (`CSSValueWorklet` + Identity Keys): `randomBetween()` & the `random` keyword](#3-deterministic-randomness-cssvalueworklet--identity-keys-randombetween--the-random-keyword)
-  - [4. Tree-Dependent Functions (`CSSValueWorklet`): `sibling-index()` and `sibling-count()`](#4-tree-dependent-functions-cssvalueworklet-sibling-index-and-sibling-count)
+  - [4. Tree-Dependent Functions (`CSSValueWorklet`): `sibling-index()`, `sibling-count()`, and `children-count()`](#4-tree-dependent-functions-cssvalueworklet-sibling-index-sibling-count-and-children-count)
   - [5. Conditional Feature Function: `@supports at-rule()`](#5-conditional-feature-function-supports-at-rule)
   - [6. Pseudo-Class Aliases & State Bitmasks: `:heading` and `:blank`](#6-pseudo-class-aliases--state-bitmasks-heading-and-blank)
   - [7. Extending an Existing Property Safely: `position: fixed / visual`](#7-extending-an-existing-property-safely-position-fixed--visual)
@@ -313,7 +313,7 @@ Instead, **`CSSValueWorklet` uses automatic reactive dependency tracking**:
   - `ctx.getComputedStyle(property)` (with cycle detection; reading a property that transitively depends on the current property triggers IACVT)
   - `ctx.usedColorScheme` (automatically tracks both inherited `color-scheme` and user preferred color scheme)
   - `ctx.matchMedia(query)` (tracks media query state changes)
-  - `ctx.siblingIndex` / `ctx.siblingCount` (tracks element-sibling tree mutations only, avoiding document-wide `MutationObserver` overhead)
+  - `ctx.siblingIndex` / `ctx.siblingCount` / `ctx.childrenCount` (tracks element-sibling or direct `HTMLElement`-child mutations only, avoiding document-wide `MutationObserver` overhead)
   - `ctx.viewport` / `ctx.visualViewport` (tracks viewport geometry)
   - `ctx.getAttribute(name)` (tracks specific content attributes on the matched element)
 - Whatever properties/signals an evaluator actually reads during execution are **automatically recorded as its invalidation dependencies**.
@@ -618,6 +618,7 @@ interface CSSValueWorkletContext {
   readonly usedColorScheme: 'light' | 'dark';
   readonly siblingIndex: number;
   readonly siblingCount: number;
+  readonly childrenCount: number;
   readonly viewport: { readonly width: number; readonly height: number };
   readonly visualViewport: { readonly width: number; readonly height: number; readonly scale: number };
   readonly identity: CSSValueIdentity;
@@ -792,9 +793,9 @@ registerKeywordEvaluator('random', (ctx) => {
 });
 ```
 
-## 4. Tree-Dependent Functions (`CSSValueWorklet`): `sibling-index()` and `sibling-count()`
+## 4. Tree-Dependent Functions (`CSSValueWorklet`): `sibling-index()`, `sibling-count()`, and `children-count()`
 
-Because their `returnSyntax` is `<integer>`, the parser automatically accepts them inside `calc()` (e.g., `transition-delay: calc((sibling-index() - 1) * 50ms)`), and reading `ctx.siblingIndex` automatically subscribes only to element-sibling mutations:
+Because their `returnSyntax` is `<integer>`, the parser automatically accepts them inside `calc()` and `repeat()`—e.g. `transition-delay: calc((sibling-index() - 1) * 50ms)` on children and `grid-template-columns: repeat(children-count(), 1fr)` on a parent element. Reading `ctx.siblingIndex` / `ctx.siblingCount` subscribes to sibling mutations, while reading `ctx.childrenCount` returns the number of direct `HTMLElement` children and subscribes to child-list mutations on the element itself:
 
 ```html
 <script type="css-grammar">
@@ -809,6 +810,11 @@ Because their `returnSyntax` is `<integer>`, the parser automatically accepts th
       "unless": "(z-index: sibling-count())",
       "argumentsSyntax": "",
       "returnSyntax": "<integer>"
+    },
+    "children-count": {
+      "unless": "(z-index: children-count())",
+      "argumentsSyntax": "",
+      "returnSyntax": "<integer>"
     }
   }
 }
@@ -816,9 +822,22 @@ Because their `returnSyntax` is `<integer>`, the parser automatically accepts th
 ```
 
 ```js
-// sibling-worklet.js
+// tree-functions-worklet.js
 registerValueEvaluator('sibling-index', (_args, ctx) => CSS.number(ctx.siblingIndex));
 registerValueEvaluator('sibling-count', (_args, ctx) => CSS.number(ctx.siblingCount));
+registerValueEvaluator('children-count', (_args, ctx) => CSS.number(ctx.childrenCount));
+```
+
+```css
+.grid {
+  display: grid;
+  grid-template-columns: repeat(children-count(), minmax(0, 1fr));
+}
+
+.grid > .item {
+  --hue: calc((sibling-index() - 1) * (300 / sibling-count()) * 1deg);
+  background-color: hsl(var(--hue) 70% 42%);
+}
 ```
 
 ## 5. Conditional Feature Function: `@supports at-rule()`
@@ -1179,7 +1198,7 @@ Open `http://127.0.0.1:3000/` to test live demonstrations of:
 - **Layer 1 + Layer 4 Pseudo-Class State Bitmask**: `:blank` on live form inputs
 - **Layer 1 + Layer 3 + Layer 4 Conditional Feature Function**: `@supports at-rule(...)`
 - **Layer 1 + Layer 2 `CSSValueWorklet` + `ctx.identity`**: `randomBetween()` (`per-element` & `element-shared`) and the `random` keyword
-- **Layer 1 + Layer 2 `CSSValueWorklet` + Auto Dependency Tracking**: `sibling-index()` / `sibling-count()` inside `calc()` and `light-dark()` with component-level `color-scheme` switching
+- **Layer 1 + Layer 2 `CSSValueWorklet` + Auto Dependency Tracking**: `children-count()` on a parent grid, `sibling-index()` / `sibling-count()` inside `calc()`, and `light-dark()` with component-level `color-scheme` switching
 
 ---
 

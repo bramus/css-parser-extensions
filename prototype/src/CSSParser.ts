@@ -110,6 +110,7 @@ export class CSSParserImpl implements CSSParserAPI {
   private trackedDeps: TrackedDependencies = {
     colorScheme: false,
     siblings: false,
+    children: false,
     viewport: false,
     mediaQueries: new Set(),
   };
@@ -749,7 +750,7 @@ export class CSSParserImpl implements CSSParserAPI {
       let needsDynamic = false;
 
       for (const rec of records) {
-        if (rec.type === 'childList' && this.trackedDeps.siblings) {
+        if (rec.type === 'childList' && (this.trackedDeps.siblings || this.trackedDeps.children)) {
           needsDynamic = true;
           break;
         }

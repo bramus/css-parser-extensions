@@ -42,6 +42,11 @@
         "argumentsSyntax": "",
         "returnSyntax": "<integer>"
       },
+      "children-count": {
+        "unless": "(z-index: children-count())",
+        "argumentsSyntax": "",
+        "returnSyntax": "<integer>"
+      },
       "light-dark": {
         "argumentsSyntax": "<color> , <color>",
         "returnSyntax": "<color>"
@@ -384,14 +389,23 @@
         opacity: calc(0.35 + random * 0.65);
       }
 
-      /* Demo 6: Layer 2 CSSValueWorklet Auto-Tracking (`sibling-index()`, `sibling-count()`, `light-dark()`) */
+      /* Demo 6: Layer 2 CSSValueWorklet Auto-Tracking (`children-count()`, `sibling-index()`, `sibling-count()`, `light-dark()`) */
       .sibling-list {
         list-style: none;
         padding: 0;
         margin-block: 0.75rem 0;
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(children-count(), minmax(0, 1fr));
         gap: 0.5rem;
+        counter-reset: children children-count();
+      }
+
+      .sibling-list::before {
+        content: "Parent sees children-count() = " counter(children) " → repeat(" counter(children) ", 1fr)";
+        grid-column: 1 / -1;
+        font-size: 0.85rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--text-muted);
       }
 
       .sibling-item {
@@ -403,6 +417,7 @@
         border-radius: 0.45rem;
         font-weight: 600;
         font-size: 0.88rem;
+        text-align: center;
       }
 
       .theme-card {
@@ -527,11 +542,11 @@
 
     <section class="card" aria-labelledby="demo-6-title">
       <p class="eyebrow">Layer 1 + Layer 2 · CSSValueWorklet Auto Dependency Tracking</p>
-      <h2 id="demo-6-title">6. <code>sibling-index()</code>, <code>sibling-count()</code> &amp; <code>light-dark()</code></h2>
-      <p>Adding or removing items automatically invalidates <code>sibling-index()</code> / <code>sibling-count()</code> inside <code>calc()</code>. Toggling the card’s <code>color-scheme</code> automatically re-evaluates <code>light-dark()</code>.</p>
+      <h2 id="demo-6-title">6. <code>children-count()</code>, <code>sibling-index()</code>, <code>sibling-count()</code> &amp; <code>light-dark()</code></h2>
+      <p>Adding or removing items automatically invalidates <code>children-count()</code> on the parent grid (<code>repeat(children-count(), minmax(0, 1fr))</code>) and <code>sibling-index()</code> / <code>sibling-count()</code> on each child. Toggling the card’s <code>color-scheme</code> automatically re-evaluates <code>light-dark()</code>.</p>
 
       <div class="controls-row">
-        <button type="button" id="add-sibling">Add sibling item</button>
+        <button type="button" id="add-sibling">Add child item</button>
         <button type="button" id="remove-sibling">Remove last item</button>
       </div>
       <ul id="sibling-list" class="sibling-list">
@@ -567,6 +582,7 @@
       ['function', 'randomBetween'],
       ['keyword', 'random'],
       ['function', 'sibling-index'],
+      ['function', 'children-count'],
       ['function', 'light-dark'],
     ];
 

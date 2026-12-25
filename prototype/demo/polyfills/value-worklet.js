@@ -44,6 +44,10 @@ registerValueEvaluator('sibling-count', (_args, ctx) => {
   return typeof CSS.number === 'function' ? CSS.number(ctx.siblingCount) : ctx.siblingCount;
 });
 
+registerValueEvaluator('children-count', (_args, ctx) => {
+  return typeof CSS.number === 'function' ? CSS.number(ctx.childrenCount) : ctx.childrenCount;
+});
+
 registerValueEvaluator('light-dark', (args, ctx) => {
   const [lightColor, darkColor] = args;
   return ctx.usedColorScheme === 'dark' ? darkColor : lightColor;
